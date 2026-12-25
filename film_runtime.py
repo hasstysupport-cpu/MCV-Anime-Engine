@@ -4,8 +4,12 @@ from pathlib import Path
 from setup_runtime import setup, run
 
 COMFY_COMMIT="9d14e3326bcb3e7ada2afbd12ec6d19cd92c9935"
-def prepare(env,comfy):
-    py=setup(env);comfy=Path(comfy)
+def prepare(env,comfy,stage="motion"):
+    py=setup(env)
+    if stage=="boards":
+        run([py,"-c","import torch; from diffusers import StableDiffusionXLPipeline, StableDiffusionXLImg2ImgPipeline; assert torch.cuda.is_available(); print('Board runtime ready')"])
+        return
+    comfy=Path(comfy)
     if not comfy.exists():
         print("MCV_STATUS تنزيل محرك ComfyUI",flush=True)
         run(["git","clone","--depth","1","https://github.com/Comfy-Org/ComfyUI.git",comfy])
@@ -33,4 +37,4 @@ def prepare(env,comfy):
     marker.write_text(stamp)
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--env",required=True);p.add_argument("--comfy",required=True);a=p.parse_args();prepare(a.env,a.comfy)
+    p=argparse.ArgumentParser();p.add_argument("--env",required=True);p.add_argument("--comfy",required=True);p.add_argument("--stage",choices=["boards","motion"],default="motion");a=p.parse_args();prepare(a.env,a.comfy,a.stage)
