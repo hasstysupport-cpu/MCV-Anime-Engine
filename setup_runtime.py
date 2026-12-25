@@ -29,7 +29,17 @@ def setup(envdir):
                 subprocess.run(cmd, env=env, check=True)
     # A venv without ensurepip still works: host pip manages the target interpreter.
     # Never modify or reinstall host PyTorch (requirements intentionally omit torch).
-    run([sys.executable, "-m", "pip", "--python", py, "install", "-r", repo / "requirements.txt"])
+    try:
+        torch_version = subprocess.check_output(
+            [str(py), "-c", "from importlib.metadata import version; print(version('torch'))"],
+            text=True).strip()
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError("Install CUDA-enabled PyTorch in the host environment first.") from exc
+    with tempfile.TemporaryDirectory(prefix="mcv-constraints-") as folder:
+        constraints = Path(folder) / "constraints.txt"
+        constraints.write_text(f"torch=={torch_version}\n")
+        run([sys.executable, "-m", "pip", "--python", py, "install",
+             "-c", constraints, "-r", repo / "requirements.txt"])
     run([py, "-c", "import torch; print('PyTorch:', torch.__version__, 'CUDA:', torch.cuda.is_available()); from diffusers import LTXPipeline, LTXVideoTransformer3DModel, AutoencoderKLLTXVideo; from transformers import T5EncoderModel; import telegram; print('Imports OK')"])
     return py
 

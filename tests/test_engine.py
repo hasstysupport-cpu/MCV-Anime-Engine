@@ -81,10 +81,11 @@ class Tests(unittest.TestCase):
             py=path/"bin"/"python"
             py.parent.mkdir()
             py.touch()
-            with patch.object(setup_runtime,"run") as run:
+            with patch.object(setup_runtime,"run") as run, patch.object(setup_runtime.subprocess,"check_output",return_value="2.8.0+cu128\n"):
                 self.assertEqual(setup_runtime.setup(path),py)
                 self.assertEqual(run.call_count,2)
                 self.assertIn("--python",run.call_args_list[0].args[0])
+                self.assertIn("-c",run.call_args_list[0].args[0])
 
 
 if __name__=="__main__":
