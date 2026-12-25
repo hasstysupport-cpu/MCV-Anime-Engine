@@ -212,7 +212,7 @@ def run_phase(work,mode,phase):
         raise subprocess.CalledProcessError(result.returncode,cmd)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--mode",choices=["verify","boards","preview","episode"],default="episode");p.add_argument("--phase",choices=["all","boards","motion"],default="all");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--mode",choices=["verify","boards","preview","opening","episode"],default="episode");p.add_argument("--phase",choices=["all","boards","motion"],default="all");a=p.parse_args()
     work=Path(a.work).resolve();scenes,t=verify_plan(work)
     print("PLAN VERIFIED",len(scenes),"scenes",sum(len(s["shots"]) for s in scenes),"shots",t["total_frames"],"frames",flush=True)
     if a.mode=="verify":return
@@ -225,8 +225,9 @@ def main():
         return
     out=work/"progress_dialogue";out.mkdir(exist_ok=True);r,base=import_renderer(work/"source",out)
     r.restore_progress()
-    atomic_json(out/"shot_plan.json",scenes);base.copy_checkpoint(out/"shot_plan.json")
     if a.mode=="preview":scenes=[dict(scenes[0],shots=scenes[0]["shots"][:1])]
+    elif a.mode=="opening":scenes=scenes[:1]
+    atomic_json(out/"shot_plan.json",scenes);base.copy_checkpoint(out/"shot_plan.json")
     if a.phase=="boards":
         base.require_gpu()
         ensure_boards(r,base,scenes)
@@ -280,12 +281,12 @@ def main():
         stop.set();worker.join(timeout=4)
         if api[2].poll() is None:api[2].terminate();api[2].wait(timeout=30)
     event("المونتاج والصوت والكابتشن المتزامن")
-    if a.mode=="preview":
+    if a.mode in ("preview","opening"):
         n=sum(x["frames"] for x in scenes[0]["shots"])
         # Preview uses only the corresponding start of the new master.
         temp=out/"preview_silent.mp4";concat_video(allcuts,temp,n)
         audio=work/"audio"
-        final=out/"S01_dialogue_preview.mp4"
+        final=out/("S01_dialogue_preview.mp4" if a.mode=="preview" else "S01_dialogue_opening.mp4")
         compose(work,temp,final,n,preview=True)
     else:
         raw=out/"episode_silent.mp4";concat_video(allcuts,raw,t["total_frames"])

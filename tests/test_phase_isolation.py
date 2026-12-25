@@ -36,7 +36,7 @@ else:
                 fp.run_phase(Path("/tmp"),"episode","boards")
         self.assertEqual(ctx.exception.returncode,-9)
     def test_supervisor_only_runs_motion_after_boards_success(self):
-        for mode,expected in [("episode",["boards","motion"]),("boards",["boards"]),("preview",["boards","motion"])]:
+        for mode,expected in [("episode",["boards","motion"]),("boards",["boards"]),("preview",["boards","motion"]),("opening",["boards","motion"])]:
             with patch("sys.argv",["film_pipeline.py","--work","/tmp","--mode",mode]),patch.object(fp,"verify_plan",return_value= ([],{"total_frames":33089})),patch.object(fp,"run_phase") as phase:
                 fp.main()
                 self.assertEqual([c.args[-1] for c in phase.call_args_list],expected)

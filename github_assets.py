@@ -7,7 +7,10 @@ from pathlib import Path
 # Pin immutable commit rather than a mutable branch: files are never trusted by name.
 ASSET_COMMIT="2947f131839cb2c14004d7121c5a3ec21983900a"
 BASE="https://raw.githubusercontent.com/hasstysupport-cpu/MCV-Anime-Engine/"+ASSET_COMMIT+"/"
+BOARD_BASE="https://raw.githubusercontent.com/hasstysupport-cpu/MCV-Anime-Engine/203b6c31ea74283ec8f3d9fe8fdfff50b6fe2ca4/"
 EXPECTED={
+ "boards":("MCV_Khof_EP01_Boards.zip",199507172,"4edbd768a0b5f53d0f3f131708a55b52383a22e2d6a779f8881b9ab95b197072"),
+ "opening":("MCV_Khof_S01_Boards.zip",15101692,"5888059ab6e0f09c3d4684470d0367b06b1d4eefe3f7ad68751cb03f8bb8a350"),
  "project":("MCV_Khof_Resume_V2.zip",181964296,"fc5d4db15e50c851a05ca711fc85cbfe24c286b34ebf1c20362fe489e25c5f24"),
  "audio":("MCV_Khof_EP01_Aligned_Audio.zip",36069108,"bf23c5600dbda7427469db54e53258058eef9433f52b5e8947126813980a4791"),
  "recordings":("KHAWF_EP1_all.zip",179065739,"ded024acf2df5846548185022a1e0dcec1a6fd80cfbcc4aab5c775271397c773"),
@@ -72,14 +75,14 @@ def with_retry(action, label, *, sleeper=time.sleep, on_wait=None):
     raise AssertionError("Unreachable retry state")
 
 def fetch_archive(key,dest, *, opener=urllib.request.urlopen, sleeper=time.sleep):
-    name,size,sha256=EXPECTED[key];dest=Path(dest).resolve();dest.parent.mkdir(parents=True,exist_ok=True)
+    name,size,sha256=EXPECTED[key];base=BOARD_BASE if key in ("boards","opening") else BASE;dest=Path(dest).resolve();dest.parent.mkdir(parents=True,exist_ok=True)
     event(f"تنزيل {name} من GitHub")
     if dest.is_file():
         if dest.stat().st_size==size and digest(dest)==sha256:
             progress(size,size,"Verified local archive");return dest
         raise RuntimeError("Existing archive is corrupt; preserve it and choose a new path.")
     def load_manifest():
-        with opener(BASE+"manifest.json",timeout=30) as r:return json.load(r)
+        with opener(base+"manifest.json",timeout=30) as r:return json.load(r)
     m=with_retry(load_manifest,"GitHub manifest",sleeper=sleeper)
     a=m["archives"][key]
     if (a["filename"],a["bytes"],a["sha256"])!=(name,size,sha256):
@@ -97,7 +100,7 @@ def fetch_archive(key,dest, *, opener=urllib.request.urlopen, sleeper=time.sleep
             tmp=f.with_suffix(".part")
             def download_part():
                 got=0
-                with opener(BASE+expected,timeout=90) as r,tmp.open("wb") as o:
+                with opener(base+expected,timeout=90) as r,tmp.open("wb") as o:
                     while b:=r.read(1024*1024):
                         got+=len(b)
                         if got>part["bytes"]:raise RuntimeError("GitHub sent oversized part")

@@ -10,9 +10,12 @@ MAX_BYTES=3*1024**3
 def canonical(value):
     return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
 
-def describe(work):
+def describe(work,scene=None):
     work=Path(work).resolve()
     scenes,_=verify_plan(work)
+    if scene:
+        scenes=[s for s in scenes if s["id"]==scene]
+        if not scenes:raise ValueError("Unknown scene: "+scene)
     out=work/"progress_dialogue";out.mkdir(exist_ok=True)
     r,_=import_renderer(work/"source",out)
     files={}
@@ -43,8 +46,8 @@ def validate_generated(root,names):
             record=json.loads(p.with_suffix(".json").read_text())
             if record.get("sha256")!=sha(p):raise RuntimeError("Board metadata mismatch: "+name)
 
-def create(work,dest):
-    scenes,files=describe(work)
+def create(work,dest,scene=None):
+    scenes,files=describe(work,scene)
     event("فحص الكادرات المحفوظة وتجهيز الحزمة")
     dest=Path(dest);dest.parent.mkdir(parents=True,exist_ok=True)
     tmp=dest.with_suffix(".part")
@@ -70,8 +73,8 @@ def create(work,dest):
     print("VERIFIED BOARD PACK",dest,"bytes",dest.stat().st_size,"SHA256",sha(dest),flush=True)
     return dest
 
-def restore(work,archive):
-    scenes,files=describe(work)
+def restore(work,archive,scene=None):
+    scenes,files=describe(work,scene)
     archive=Path(archive)
     event("فحص حزمة الكادرات قبل التحريك")
     with zipfile.ZipFile(archive) as z:
@@ -147,10 +150,10 @@ def upload(archive,receipt=None,force=False):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices=["create","restore","upload"]);p.add_argument("--work");p.add_argument("--archive",required=True);p.add_argument("--force",action="store_true")
+    p.add_argument("action",choices=["create","restore","upload"]);p.add_argument("--work");p.add_argument("--archive",required=True);p.add_argument("--force",action="store_true");p.add_argument("--scene")
     a=p.parse_args()
     if a.action=="upload":upload(a.archive,force=a.force)
     elif not a.work:p.error("--work is required")
-    elif a.action=="create":create(a.work,a.archive)
-    else:restore(a.work,a.archive)
+    elif a.action=="create":create(a.work,a.archive,a.scene)
+    else:restore(a.work,a.archive,a.scene)
 if __name__=="__main__":main()
