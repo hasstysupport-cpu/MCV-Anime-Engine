@@ -2,7 +2,7 @@
 The upstream registry is vendored under MIT. No paid provider or remote inference.
 All S01 images use a fresh, full-canvas diffusion latent, never padded portraits.
 """
-import argparse,json,os,subprocess,threading
+import argparse,json,os,subprocess,threading,sys,time
 from pathlib import Path
 from film_pack import event,progress,sha
 from film_pipeline import ANIMAGINE, ANIMAGINE_REV, atomic_json, import_renderer, quarantine, valid_clip, trim_silent, concat_video
@@ -111,15 +111,88 @@ def check_adapter_attention():
    raise RuntimeError("IP-Adapter CPU attention preflight failed")
  print("IP-Adapter attention preflight passed (single and regional references)",flush=True)
 
+def element_spec(work,h):
+ typ,name,desc,source=ELEMENTS[h]
+ src=Path(work)/"source/inputs/EP01_Assets"/(source or "places/S03_Family_TV_Room.png")
+ prompt=desc+(", single person, head and shoulders, plain neutral background" if typ=="character" else ", empty scene, no people")+", "+STYLE
+ seed=60211+list(ELEMENTS).index(h)*173
+ sig=sign(dict(rev=REV,desc=prompt,seed=seed,source=sha(src),adapter=IP_REV))
+ return src,prompt,seed,sig,(832,832) if typ=="character" else (W,H)
+
+def element_ready(work,h):
+ _,_,_,sig,size=element_spec(work,h)
+ return image_ok(outdir(work)/"elements"/(h+".png"),sig,*size)
+
+def board_ready(work,x):
+ p=outdir(work)/"boards"/(x["id"]+".png")
+ try:
+  m=json.loads(p.with_suffix(".json").read_text())
+  return m["shot"]==x and image_ok(p,sign(dict(shot=x,prompt=m["prompt"],adapter=IP_REV)),W,H)
+ except (OSError,ValueError,KeyError):return False
+
+def memory_status(label):
+ # These are actual OS readings, not guesses. SIGKILL alone does not prove OOM.
+ data={}
+ try:
+  for line in Path("/proc/meminfo").read_text().splitlines():
+   if line.startswith("MemAvailable:"):data["available_RAM_MiB"]=int(line.split()[1])//1024
+  for label2,path in (("cgroup_used","/sys/fs/cgroup/memory.current"),("cgroup_limit","/sys/fs/cgroup/memory.max"),("cgroup_events","/sys/fs/cgroup/memory.events")):
+   if Path(path).is_file():data[label2]=Path(path).read_text().strip().replace("\n","; ")
+ except OSError:pass
+ print("RAM",label,json.dumps(data),flush=True)
+
+def run_image_worker(work,item,ready):
+ # The supervisor never imports torch. One image per child releases *all* host
+ # and CUDA allocations when that child exits, unlike empty_cache alone.
+ if ready():return
+ cmd=[sys.executable,"-u",str(Path(__file__).resolve()),"--work",str(work),"--phase","image","--item",item]
+ for attempt in range(2):
+  memory_status("before "+item)
+  result=subprocess.run(cmd)
+  memory_status("after "+item)
+  if ready():return
+  if result.returncode==0:raise RuntimeError("Worker exited without verified checkpoint: "+item)
+  if result.returncode==-9 and attempt==0:
+   print("SIGKILL: retrying only unfinished image in a clean process:",item,flush=True);time.sleep(3);continue
+  if result.returncode==-9:raise RuntimeError("SIGKILL twice: see RAM readings above; saved images are safe. "+item)
+  raise subprocess.CalledProcessError(result.returncode,cmd)
+
 def make_boards(work):
+ d=outdir(work);d.mkdir(exist_ok=True)
+ for sub in ("elements","boards"):(d/sub).mkdir(exist_ok=True)
+ rows=plan(work);total=len(ELEMENTS)+len(rows);done=0
+ for h,(_,name,_,_) in ELEMENTS.items():
+  event("تصميم العنصر "+name)
+  run_image_worker(work,"element:"+h,lambda:element_ready(work,h))
+  done+=1;progress(done,total,"element @"+h)
+ rows=manifest(work,rows)
+ for x in rows:
+  event("رسم المشهد "+x["id"]+" "+x["mentions"])
+  run_image_worker(work,"board:"+x["id"],lambda:board_ready(work,x))
+  done+=1;progress(done,total,x["id"])
+ checked_shots(work)
+ make_review(work,rows)
+
+def render_image(work,item):
+ kind,key=item.split(":",1)
+ d=outdir(work)
+ for sub in ("elements","boards"):(d/sub).mkdir(parents=True,exist_ok=True)
+ if kind=="element" and key in ELEMENTS:
+  if element_ready(work,key):return
+  src,prompt,seed,sig,size=element_spec(work,key)
+  typ,name,_,_=ELEMENTS[key]
+ elif kind=="board":
+  rows=manifest(work,plan(work))
+  x=next((row for row in rows if row["id"]==key),None)
+  if x is None:raise ValueError("Unknown board: "+key)
+  if board_ready(work,x):return
+ else:raise ValueError("Unknown image item: "+item)
  import torch,gc
  from huggingface_hub import snapshot_download
  from transformers import CLIPVisionModelWithProjection
  from diffusers import StableDiffusionXLPipeline,EulerAncestralDiscreteScheduler
  from diffusers.image_processor import IPAdapterMaskProcessor
- d=outdir(work);d.mkdir(exist_ok=True)
- for sub in ("elements","boards"): (d/sub).mkdir(exist_ok=True)
- rows=plan(work)
+ memory_status("before model load "+item)
  event("فحص IP-Adapter على CPU قبل تحميل الأوزان")
  check_adapter_attention()
  event("تنزيل Animagine + IP-Adapter (مرجع فعلي للصورة)")
@@ -143,47 +216,36 @@ def make_boards(work):
   kwargs["callback_on_step_end"]=step
   with torch.inference_mode():return pipe(**kwargs).images[0]
  try:
-  # Generate fresh, named canonical reference images before any scene. For characters,
-  # the previous portrait is used only as visual conditioning, never pasted into pixels.
-  # An existing style reference is used at low scale for the new places/prop.
-  style_src=Path(work)/"source/inputs/EP01_Assets/places/S03_Family_TV_Room.png"
-  total=len(ELEMENTS)+len(rows);done=0
-  for i,(h,(typ,name,desc,source)) in enumerate(ELEMENTS.items()):
-   src=Path(work)/"source/inputs/EP01_Assets"/source if source else style_src
-   prompt=desc+(", single person, head and shoulders, plain neutral background" if typ=="character" else ", empty scene, no people")+", "+STYLE
-   seed=60211+i*173;sig=sign(dict(rev=REV,desc=prompt,seed=seed,source=sha(src),adapter=IP_REV))
-   p=d/"elements"/(h+".png");size=(832,832) if typ=="character" else (W,H)
-   if not image_ok(p,sig,*size):
-    quarantine(d,p,p.with_suffix(".json"));event("تصميم العنصر "+name)
-    ref=image_ref(src)
-    if typ=="character":
-     # Head+shoulders reference from upper half, original aspect never becomes output.
-     w,h0=ref.size;ref=ref.crop((0,0,w,min(h0,w)))
-    im=generate(prompt,NEG,seed,*size,[ref],["all"],[.63 if typ=="character" else .23],h)
-    save_image(im,p,sig,dict(handle=h,display_name=name,prompt=prompt,visual_status="unreviewed"))
-   done+=1;progress(done,total,"element @"+h)
-  rows=manifest(work,rows)
-  for x in rows:
+  if kind=="element":
+   p=d/"elements"/(key+".png")
+   quarantine(d,p,p.with_suffix(".json"));event("تصميم العنصر "+name)
+   ref=image_ref(src)
+   if typ=="character":
+    w,h0=ref.size;ref=ref.crop((0,0,w,min(h0,w)))
+   im=generate(prompt,NEG,seed,*size,[ref],["all"],[.63 if typ=="character" else .23],key)
+   save_image(im,p,sig,dict(handle=key,display_name=name,prompt=prompt,visual_status="unreviewed"))
+  else:
    rs=x["refs"];desc=", ".join(ELEMENTS[r["handle"]][2] for r in rs if r["role"]=="character")
-   # Keep character descriptions concise; prompt explicitly describes the room even
-   # when a location reference is attached. The named legend is saved for inspection.
    room="modest dark Saudi room" if "@threshold" in x["mentions"] else ""
    ptext=", ".join(v for v in (x["description"],desc,room,STYLE) if v)
-   # Fit both CLIP token budgets without silently truncating identity: remove only
-   # redundant textual traits when multi-character refs carry those details.
    if any(len(tok(ptext,truncation=False)["input_ids"])>tok.model_max_length for tok in (pipe.tokenizer,pipe.tokenizer_2)):
     ptext=", ".join(v for v in (x["description"],room,STYLE) if v)
    p=d/"boards"/(x["id"]+".png");sig=sign(dict(shot=x,prompt=ptext,adapter=IP_REV))
-   if not image_ok(p,sig,W,H):
-    quarantine(d,p,p.with_suffix(".json"));event("رسم المشهد "+x["id"]+" "+x["mentions"])
-    refs=[image_ref(r["src"]) for r in rs]
-    regions=[x["regions"][r["handle"]] for r in rs]
-    scales=[.68 if r["role"]=="character" else .58 if r["role"]=="prop" else .40 for r in rs]
-    im=generate(ptext,NEG,x["seed"],W,H,refs,regions,scales,x["id"])
-    save_image(im,p,sig,dict(shot=x,prompt=ptext,visual_status="unreviewed"))
-   done+=1;progress(done,total,x["id"])
+   quarantine(d,p,p.with_suffix(".json"));event("رسم المشهد "+x["id"]+" "+x["mentions"])
+   refs=[image_ref(r["src"]) for r in rs]
+   regions=[x["regions"][r["handle"]] for r in rs]
+   scales=[.68 if r["role"]=="character" else .58 if r["role"]=="prop" else .40 for r in rs]
+   im=generate(ptext,NEG,x["seed"],W,H,refs,regions,scales,x["id"])
+   save_image(im,p,sig,dict(shot=x,prompt=ptext,visual_status="unreviewed"))
+  print("CHECKPOINT VERIFIED:",p,flush=True)
+  import resource
+  print("RESOURCE PEAK",key,"host RSS MiB:",round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024),"GPU allocated MiB:",round(torch.cuda.max_memory_allocated()/2**20),flush=True)
  finally:
   del pipe,enc;gc.collect();torch.cuda.empty_cache()
+ # Process exits now. No second image is generated inside this process.
+
+def make_review(work,rows):
+ d=outdir(work)
  items=[(d/"elements"/(h+".png"),"@"+h) for h in ELEMENTS]+[(d/"boards"/(x["id"]+".png"),x["id"]+" "+x["mentions"]) for x in rows]
  sheet=Image.new("RGB",(960,((len(items)+2)//3)*202),(15,20,30));draw=ImageDraw.Draw(sheet)
  for i,(p,label) in enumerate(items):
@@ -234,9 +296,12 @@ def motion(work):
  final=d/"S01_OpenField_92s.mp4";compose_v2(work,raw,final,2215)
  print("VERIFIED technical export, visual QA pending:",final,flush=True)
 def main():
- p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--phase",required=True,choices=["plan","boards","motion"]);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--phase",required=True,choices=["plan","boards","motion","image"]);p.add_argument("--item");a=p.parse_args()
  work=Path(a.work).resolve()
  if a.phase=="plan":print(json.dumps(plan(work),ensure_ascii=False,indent=2))
  elif a.phase=="boards":make_boards(work)
+ elif a.phase=="image":
+  if not a.item:p.error("--phase image requires --item")
+  render_image(work,a.item)
  else:motion(work)
 if __name__=="__main__":main()
