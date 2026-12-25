@@ -43,3 +43,14 @@ The downloader checks each Git blob and final SHA256 and reuses validated parts 
 
 ### Film V5.1 recovery
 Run all in the current GPU runtime. The asset cell checks for the current main branch automatically, verifies the archives before GPU dependencies, and resumes valid parts with bounded backoff after 503/429 responses. If an asset cell fails, rendering and downloading are blocked. Incomplete board/clip checkpoint pairs are preserved under `progress_dialogue/recovery` and regenerated; the prior verified film sources are unchanged. Reference-conditioned and prompt-only image passes load separately to avoid shared offload hooks. The final audio stream, frame count and output duration are verified before marking the draft available.
+
+### Film V5.2 — low-RAM transition recovery
+If Colab reports SIGKILL (9) after the board stage, keep the same runtime and
+rerun the project update/assets cell, then the production cell. The supervisor
+now launches drawing and motion in separate processes so system RAM and CUDA
+allocations are reclaimed at process exit; the motion controller never imports
+PyTorch. The new notebook performs its CUDA check in a short-lived process too.
+Hugging Face transfers use normal HTTP instead of parallel Xet buffering.
+Verified images and clips are reused, and available system RAM is logged
+before and after each stage. SIGKILL may also be caused by runtime limits;
+this change is tested on CPU, not yet confirmed by a full T4 render.

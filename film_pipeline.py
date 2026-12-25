@@ -188,17 +188,57 @@ def compose(work,video,output,total,preview=False):
     if abs(duration-total/24)>.12:raise RuntimeError("Final duration mismatch")
     tmp.replace(output)
 
+def memory_report(label):
+    """Report real available host RAM, not total RAM or a guessed ETA."""
+    try:
+        mem=dict(line.split(":",1) for line in Path("/proc/meminfo").read_text().splitlines())
+        available=int(mem["MemAvailable"].split()[0])/1024**2
+        total=int(mem["MemTotal"].split()[0])/1024**2
+        print(f"RAM {label}: {available:.2f} / {total:.2f} GiB available",flush=True)
+    except (OSError,KeyError,ValueError):pass
+
+def run_phase(work,mode,phase):
+    # Never import torch or diffusers in the supervisor. When the board
+    # process exits, the OS releases its CPU allocation AND CUDA context.
+    # Avoid Xet's parallel transfer buffers on small Colab runtimes.
+    env=dict(os.environ,HF_HUB_DISABLE_XET="1",HF_HUB_ENABLE_HF_TRANSFER="0")
+    memory_report("before "+phase)
+    cmd=[sys.executable,"-u",str(Path(__file__).resolve()),"--work",str(work),"--mode",mode,"--phase",phase]
+    result=subprocess.run(cmd,env=env)
+    memory_report("after "+phase)
+    if result.returncode:
+        if result.returncode==-9:
+            print(f"MCV_STATUS المرحلة {phase} توقفت بإشارة SIGKILL؛ قد تكون الذاكرة غير كافية. اللقطات المحفوظة لم تُحذف.",flush=True)
+        raise subprocess.CalledProcessError(result.returncode,cmd)
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--mode",choices=["verify","boards","preview","episode"],default="episode");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--mode",choices=["verify","boards","preview","episode"],default="episode");p.add_argument("--phase",choices=["all","boards","motion"],default="all");a=p.parse_args()
     work=Path(a.work).resolve();scenes,t=verify_plan(work)
     print("PLAN VERIFIED",len(scenes),"scenes",sum(len(s["shots"]) for s in scenes),"shots",t["total_frames"],"frames",flush=True)
     if a.mode=="verify":return
+    if a.phase=="all":
+        event("المرحلة 1: الرسم والتحقق من الصور المحفوظة")
+        run_phase(work,a.mode,"boards")
+        if a.mode=="boards":return
+        event("المرحلة 2: التحريك بعد خروج نموذج الرسم وتحرير الذاكرة")
+        run_phase(work,a.mode,"motion")
+        return
     out=work/"progress_dialogue";out.mkdir(exist_ok=True);r,base=import_renderer(work/"source",out)
-    r.restore_progress();base.require_gpu()
+    r.restore_progress()
     atomic_json(out/"shot_plan.json",scenes);base.copy_checkpoint(out/"shot_plan.json")
     if a.mode=="preview":scenes=[dict(scenes[0],shots=scenes[0]["shots"][:1])]
-    ensure_boards(r,base,scenes)
-    if a.mode=="boards":return
+    if a.phase=="boards":
+        base.require_gpu()
+        ensure_boards(r,base,scenes)
+        return
+    # No torch import in the motion controller. ComfyUI owns its GPU/RAM
+    # allocations; all board checkpoints were verified by the board worker.
+    if a.mode=="boards":raise RuntimeError("Invalid motion phase for boards mode")
+    for scene in scenes:
+        for x in scene["shots"]:
+            if not x.get("raw") and not board_path(r,x).is_file():
+                raise RuntimeError("Missing saved board: "+x["id"])
+    memory_report("before LTX")
     event("تحميل أوزان LTX-Video 2B وتشغيل محرك التحريك المحلي")
     api=r.get_api()
     stop=threading.Event()
