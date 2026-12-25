@@ -65,16 +65,30 @@ def board_path(r,x):
     if src:return (r.BOARD if src.startswith("F") else r.IN/"S03_Keyframes")/(src+".png")
     return r.BOARD/(x["board_id"]+".png")
 
+def quarantine(root, *paths):
+    """Preserve partial/corrupt checkpoints without making the whole film unrecoverable."""
+    present=[Path(p) for p in paths if Path(p).exists()]
+    if not present:return
+    directory=Path(root)/"recovery"/str(time.time_ns())
+    directory.mkdir(parents=True,exist_ok=False)
+    for p in present:
+        p.replace(directory/p.name)
+    print("Preserved incomplete checkpoint:",directory.name,flush=True)
+
 def ensure_boards(r,base,scenes):
     from PIL import Image,ImageOps,ImageDraw
     jobs=board_jobs(r,scenes);todos=[]
     for name,(prompt,neg,ref) in jobs.items():
         dst=r.BOARD/(name+".png");meta=dst.with_suffix(".json")
+        valid=False
         if dst.exists() and meta.exists():
-            if json.loads(meta.read_text()).get("sha256")!=sha(dst):raise RuntimeError("Board checksum mismatch: "+name)
-        elif dst.exists() or meta.exists():
-            raise RuntimeError("Incomplete board checkpoint; preserve and repair: "+name)
-        else:todos.append((name,prompt,neg,ref))
+            try:
+                with Image.open(dst) as im:im.verify()
+                valid=json.loads(meta.read_text()).get("sha256")==sha(dst)
+            except (OSError,ValueError,KeyError):valid=False
+        if not valid:
+            quarantine(r.OUT,dst,meta)
+            todos.append((name,prompt,neg,ref))
     event("تصميم كادرات الفيلم من المراجع المعتمدة")
     progress(len(jobs)-len(todos),len(jobs),f"{len(jobs)-len(todos)}/{len(jobs)} saved boards")
     if todos:
@@ -83,36 +97,41 @@ def ensure_boards(r,base,scenes):
         from diffusers import StableDiffusionXLPipeline,StableDiffusionXLImg2ImgPipeline,EulerAncestralDiscreteScheduler
         event("تنزيل أوزان Animagine XL 4.0")
         model=snapshot_download(ANIMAGINE,revision=ANIMAGINE_REV,allow_patterns=["model_index.json","scheduler/*","text_encoder/*","text_encoder_2/*","tokenizer/*","tokenizer_2/*","unet/*","vae/*"],max_workers=2)
-        event("تحميل نموذج الرسم ثم إنشاء الكادرات")
-        pipe=StableDiffusionXLPipeline.from_pretrained(model,torch_dtype=torch.float16,use_safetensors=True,add_watermarker=False)
-        pipe.scheduler=EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
-        pipe.enable_model_cpu_offload();pipe.vae.enable_slicing()
-        # Create reference-conditioned view with shared weights, not a second model.
-        imgpipe=None
-        try:
-            for i,(name,prompt,neg,ref) in enumerate(todos,1):
-                event("رسم "+name)
-                seed=int(hashlib.sha256(name.encode()).hexdigest()[:8],16)
-                params=dict(prompt=prompt+", "+r.STYLE+", expressive natural acting, cinematic depth, consistent clothing and proportions",negative_prompt=neg+", flat vector shapes, inconsistent face, malformed anatomy",num_inference_steps=28,guidance_scale=5,generator=torch.Generator("cpu").manual_seed(seed))
-                def step(p,idx,t,kwargs):
-                    print(f"Image diffusion step {idx+1}",flush=True);return kwargs
-                params["callback_on_step_end"]=step
-                with torch.inference_mode():
-                    if ref:
-                        if imgpipe is None:
-                            imgpipe=StableDiffusionXLImg2ImgPipeline.from_pipe(pipe,add_watermarker=False)
-                            # from_pipe shares modules and CPU-offload hooks.
-                        ref_image=ImageOps.fit(Image.open(r.IN/"EP01_Assets"/ref).convert("RGB"),(1344,768),method=Image.Resampling.LANCZOS)
-                        out=imgpipe(**params,image=ref_image,strength=.70).images[0]
-                    else:out=pipe(**params,width=1344,height=768).images[0]
-                dst=r.BOARD/(name+".png");temp=dst.with_suffix(".tmp.png");out.save(temp)
-                with Image.open(temp) as im:im.verify()
-                temp.replace(dst);meta=dst.with_suffix(".json")
-                atomic_json(meta,{"id":name,"seed":seed,"reference":ref,"sha256":sha(dst),"visual_status":"unreviewed"})
-                base.copy_checkpoint(dst);base.copy_checkpoint(meta)
-                progress(len(jobs)-len(todos)+i,len(jobs),f"{len(jobs)-len(todos)+i}/{len(jobs)} boards | {name}")
-        finally:
-            del imgpipe,pipe;gc.collect();torch.cuda.empty_cache()
+        # Keep text-to-image and reference-conditioned pipelines separate.
+        # Sharing components after installing Accelerate offload hooks can leave
+        # stale hooks on the other pipeline, especially on T4.
+        finished=len(jobs)-len(todos)
+        for reference_mode in (False,True):
+            group=[job for job in todos if bool(job[3])==reference_mode]
+            if not group:continue
+            event("تحميل نموذج الرسم بالمراجع" if reference_mode else "تحميل نموذج الرسم من الوصف")
+            cls=StableDiffusionXLImg2ImgPipeline if reference_mode else StableDiffusionXLPipeline
+            pipe=cls.from_pretrained(model,torch_dtype=torch.float16,use_safetensors=True,add_watermarker=False)
+            pipe.scheduler=EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
+            pipe.enable_model_cpu_offload();pipe.vae.enable_slicing()
+            try:
+                for name,prompt,neg,ref in group:
+                    event("رسم "+name)
+                    seed=int(hashlib.sha256(name.encode()).hexdigest()[:8],16)
+                    params=dict(prompt=prompt+", "+r.STYLE+", expressive natural acting, cinematic depth, consistent clothing and proportions",negative_prompt=neg+", flat vector shapes, inconsistent face, malformed anatomy",num_inference_steps=28,guidance_scale=5,generator=torch.Generator("cpu").manual_seed(seed))
+                    def step(p,idx,t,kwargs):
+                        print(f"Image diffusion step {idx+1}",flush=True);return kwargs
+                    params["callback_on_step_end"]=step
+                    with torch.inference_mode():
+                        if ref:
+                            with Image.open(r.IN/"EP01_Assets"/ref) as anchor:
+                                ref_image=ImageOps.fit(anchor.convert("RGB"),(1344,768),method=Image.Resampling.LANCZOS)
+                            out=pipe(**params,image=ref_image,strength=.70).images[0]
+                        else:out=pipe(**params,width=1344,height=768).images[0]
+                    dst=r.BOARD/(name+".png");temp=dst.with_suffix(".tmp.png");out.save(temp)
+                    with Image.open(temp) as im:im.verify()
+                    temp.replace(dst);meta=dst.with_suffix(".json")
+                    atomic_json(meta,{"id":name,"seed":seed,"reference":ref,"sha256":sha(dst),"visual_status":"unreviewed"})
+                    base.copy_checkpoint(dst);base.copy_checkpoint(meta)
+                    finished+=1
+                    progress(finished,len(jobs),f"{finished}/{len(jobs)} boards | {name}")
+            finally:
+                del pipe;gc.collect();torch.cuda.empty_cache()
     # Save scene review sheets to make continuity checking possible.
     event("لوحات مراجعة الوجوه والكادرات")
     for s in scenes:
@@ -140,7 +159,7 @@ def concat_video(files,target,total):
     if not valid_clip(tmp,total):raise RuntimeError("Video concatenation mismatch")
     tmp.replace(target)
 
-def compose(work,video,output,total):
+def compose(work,video,output,total,preview=False):
     # Entire master is muxed once; no old narration, no baked old captions,
     # and no estimated global time stretch.
     audio=work/"audio"
@@ -151,7 +170,7 @@ def compose(work,video,output,total):
     # one-second transition before S03, never over the first dialogue.
     fx=work/"source/inputs/S03_Audio/audio_prep"
     static=fx/"tv_static_CC0_preview.mp3";cut=fx/"tv_switch_off_CC0_preview.mp3"
-    if static.is_file() and cut.is_file():
+    if not preview and static.is_file() and cut.is_file():
         scene3=next(x for x in json.loads((audio/"timeline.json").read_text())["scenes"] if x["id"]=="S03")
         start=round(scene3["start_sample"]/24)
         filt=(f"[2:a]atrim=duration=0.65,afade=t=out:st=0.50:d=0.15,volume=0.10,adelay={start-900}:all=1[s];"
@@ -161,8 +180,10 @@ def compose(work,video,output,total):
     else:args+=["-map","1:a:0"]
     ff(*args,"-map","0:v:0",
        "-vf",f"subtitles={audio/'captions.srt'}:force_style='{style}'","-frames:v",total,
-       "-c:v","libx264","-threads","2","-crf","17","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-movflags","+faststart",tmp)
+       "-c:v","libx264","-threads","2","-crf","17","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-t",total/24,"-movflags","+faststart",tmp)
     if not valid_clip(tmp,total):raise RuntimeError("Final frame count mismatch")
+    audio_stream=subprocess.check_output(["ffprobe","-v","error","-select_streams","a:0","-show_entries","stream=codec_type","-of","csv=p=0",str(tmp)],text=True).strip()
+    if audio_stream!="audio":raise RuntimeError("Final audio stream missing")
     duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(tmp)]))
     if abs(duration-total/24)>.12:raise RuntimeError("Final duration mismatch")
     tmp.replace(output)
@@ -200,7 +221,15 @@ def main():
                 event(f"تحريك {s['id']} | {x['id']}")
                 if x.get("raw"):src=r.IN/x["raw"]
                 else:
-                    src=r.render(api,x,board_path(r,x),int(hashlib.sha256(x["id"].encode()).hexdigest()[:7],16))
+                    board=board_path(r,x)
+                    cached=r.CLIP/(x["id"]+".mp4");meta=cached.with_suffix(".json")
+                    if cached.exists() or meta.exists():
+                        try:
+                            record=json.loads(meta.read_text())
+                            valid=valid_clip(cached,x["render_frames"]) and record.get("sha256")==sha(cached) and record.get("source_sha256")==sha(board)
+                        except (OSError,ValueError,KeyError):valid=False
+                        if not valid:quarantine(r.OUT,cached,meta)
+                    src=r.render(api,x,board,int(hashlib.sha256(x["id"].encode()).hexdigest()[:7],16))
                 trim=r.CUT/(x["id"]+"_silent.mp4")
                 if not valid_clip(trim,x["frames"]):trim_silent(src,trim,x["frames"])
                 trims.append(trim);base.copy_checkpoint(trim);done+=1
@@ -217,8 +246,7 @@ def main():
         temp=out/"preview_silent.mp4";concat_video(allcuts,temp,n)
         audio=work/"audio"
         final=out/"S01_dialogue_preview.mp4"
-        ff("-i",temp,"-i",audio/"master.flac","-vf",f"subtitles={audio/'captions.srt'}","-t",n/24,"-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",final)
-        if not valid_clip(final,n):raise RuntimeError("Preview verification failed")
+        compose(work,temp,final,n,preview=True)
     else:
         raw=out/"episode_silent.mp4";concat_video(allcuts,raw,t["total_frames"])
         final=out/"MCV_Khof_EP01_22m58s_DIALOGUE_DRAFT.mp4";compose(work,raw,final,t["total_frames"])

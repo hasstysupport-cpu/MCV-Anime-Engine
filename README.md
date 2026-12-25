@@ -40,3 +40,6 @@ python github_assets.py project --output MCV_Khof_Resume_V2.zip
 python github_assets.py audio --output MCV_Khof_EP01_Aligned_Audio.zip
 ```
 The downloader checks each Git blob and final SHA256 and reuses validated parts after interruptions. Use a shallow single-branch clone of main to avoid fetching media unnecessarily.
+
+### Film V5.1 recovery
+Run all in the current GPU runtime. The asset cell checks for the current main branch automatically, verifies the archives before GPU dependencies, and resumes valid parts with bounded backoff after 503/429 responses. If an asset cell fails, rendering and downloading are blocked. Incomplete board/clip checkpoint pairs are preserved under `progress_dialogue/recovery` and regenerated; the prior verified film sources are unchanged. Reference-conditioned and prompt-only image passes load separately to avoid shared offload hooks. The final audio stream, frame count and output duration are verified before marking the draft available.
