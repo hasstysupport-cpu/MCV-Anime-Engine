@@ -1,0 +1,211 @@
+"""Local OpenField asset-locking + SDXL IP-Adapter shot generation for Colab T4.
+The upstream registry is vendored under MIT. No paid provider or remote inference.
+All S01 images use a fresh, full-canvas diffusion latent, never padded portraits.
+"""
+import argparse,json,os,subprocess,threading
+from pathlib import Path
+from film_pack import event,progress,sha
+from film_pipeline import ANIMAGINE, ANIMAGINE_REV, atomic_json, import_renderer, quarantine, valid_clip, trim_silent, concat_video
+from opening_v2 import scene_plan, sign, compose_v2
+from PIL import Image,ImageOps,ImageDraw
+W,H=1152,640
+IP_REPO="h94/IP-Adapter"
+IP_REV="018e402774aeeddd60609b4ecdb7e298259dc729"
+IP_WEIGHT="ip-adapter-plus_sdxl_vit-h.safetensors"
+REV="openfield-local-v1"
+STYLE="masterpiece, best quality, cinematic 2D anime, cel shading, detailed painted backgrounds, expressive ink lines, muted colors"
+NEG="photo, photorealistic, 3d, live action, split screen, collage, blurry bars, lowres, malformed anatomy, watermark, text, ornate palace, magic aura"
+# Element descriptions are stable production identities, not invented facts about the novel.
+ELEMENTS={
+ "hero":("character","خوف (البالغ)","adult Arab man, tousled black hair, brown eyes, beige jacket, dark shirt","cast/HERO.png"),
+ "ammar":("character","عمار","older Arab man, swept-back black hair, full black beard, dark green jacket, cream shirt","cast/AMMAR.png"),
+ "child":("character","خوف (الطفل)","young Arab boy, short messy black hair, brown eyes, blue sweater","cast/CHILD.png"),
+ "threshold":("location","غرفة العتبة","modest old Saudi interior at night, plaster walls, single wooden door, dim lamp, deep shadows",None),
+ "lane":("location","الحارة","empty narrow Saudi residential lane, plaster houses, low sodium light, night",None),
+ "family":("location","بيت العائلة","modest 1970s Saudi family room, woven rug, wooden shelves, warm daylight",None),
+ "book":("prop","الكتاب","closed worn brown leather book, plain cover, no face or illustration",None),
+}
+# Same room and wardrobe across the complete conversation; different camera
+# compositions, speaker reactions, and one establishing shot with both people.
+SHOT_DESIGN=[
+ ("@hero @ammar @threshold","wide two shot, hero on left, Ammar on right, open doorway between them, both tense","Both men hold their positions, hero inches toward the doorway, Ammar watches. Stable full-body anatomy, fixed wide camera.",["left","right","all"]),
+ ("@ammar @threshold","medium shot, Ammar on right facing left, warning hand, door frame behind","Small warning hand gesture, restrained jaw movement, calm stern gaze, fixed camera.",["right","all"]),
+ ("@hero @threshold","medium close shot, hero on left facing right, tense eyebrows","The man looks toward Ammar, then toward the door, subtle head and jaw movement.",["left","all"]),
+ ("@ammar @threshold","medium close shot, Ammar on right facing left, firm expression","Ammar stops his gesture and looks steadily at the man, minimal jaw motion.",["right","all"]),
+ ("@hero @threshold","medium side shot, hero at left looking right toward the empty doorway","He turns eyes toward the empty lane and then back, restrained motion.",["left","all"]),
+ ("@ammar @threshold","medium close shot, Ammar facing left, stern warning, plain wall behind","He leans forward slightly, eyebrows tense, natural blink.",["right","all"]),
+ ("@hero @threshold","close shot, hero facing right, skeptical eyes, shadow across jacket","The man reacts with skepticism, slight eyebrow and jaw movement, fixed framing.",["left","all"]),
+ ("@ammar @threshold","medium shot, Ammar on right, palm open toward hero, tense expression","Ammar slowly lowers his hand and maintains his gaze. Restrained movement.",["right","all"]),
+ ("@hero @threshold","close shot, hero on left, worried eyes, looking right","His eyes widen a little as he looks at the other man, then settles.",["left","all"]),
+ ("@threshold","wide view of one open doorway, quiet empty lane beyond, deep shadows","Very slight moving shadow inside the ordinary room, rigid door and wall.",["all"]),
+ ("@lane","eye level shot of empty alley, dark sky, a dim lamp, quiet house fronts","Subtle forward drift, shadows stay coherent, no new objects.",["all"]),
+ ("@book @family","close insert of one closed leather book lying on a wooden table, warm light","Steady book, slow dust in light, no page turning.",["center","all"]),
+ ("@child @family","medium shot, child sitting on the floor beside a table, looking down","Boy looks down and blinks; slight breathing, closed mouth.",["center","all"]),
+ ("@book @family","still life, closed book by a lamp on a desk, dark space for credits","Lamp light gently flickers, book stays closed.",["center","all"]),
+ ("@family","wide shot, quiet family living room, warm light through window","Curtain moves slightly in breeze, serene empty living room.",["all"]),
+]
+def outdir(work):return Path(work)/"progress_openfield"
+def image_ok(p,sig,width,height):
+ try:
+  d=json.loads(p.with_suffix(".json").read_text())
+  with Image.open(p) as im:
+   if im.size!=(width,height):return False
+   im.verify()
+  return d["signature"]==sig and d["sha256"]==sha(p)
+ except (OSError,ValueError,KeyError):return False
+def save_image(im,p,sig,meta):
+ temp=p.with_suffix(".tmp.png");im.save(temp)
+ with Image.open(temp) as ck:ck.verify()
+ temp.replace(p);atomic_json(p.with_suffix(".json"),dict(signature=sig,sha256=sha(p),**meta))
+def plan(work):
+ rows=scene_plan(work)
+ for x,(mentions,desc,motion,regions) in zip(rows,SHOT_DESIGN):
+  handles=mentions.split()
+  x.update(id=x["id"].replace("V2","OF"),mentions=mentions,expected=len(handles),description=desc,motion_prompt=motion,regions=dict(zip([h[1:] for h in handles],regions)),revision=REV)
+ return rows
+def manifest(work,rows):
+ d=outdir(work);d.mkdir(exist_ok=True);refs=d/"elements"
+ records=[dict(handle=h,type=typ,displayName=name,description=desc,file=str(refs/(h+".png"))) for h,(typ,name,desc,_) in ELEMENTS.items()]
+ src=d/"registry_input.json";dest=d/"shot_manifest.json"
+ atomic_json(src,dict(project="khof-s01-v1",elements=records,shots=rows))
+ env=dict(os.environ,OPENFIELD_HOME=str(d/"openfield_db"))
+ subprocess.run(["node",str(Path(__file__).with_name("openfield_registry.mjs")),str(src),str(dest)],env=env,check=True)
+ return json.loads(dest.read_text())["shots"]
+def image_ref(p):
+ with Image.open(p) as im:return im.convert("RGB")
+def region_mask(region):
+ m=Image.new("L",(W,H),0);draw=ImageDraw.Draw(m)
+ boxes={"left":(0,0,int(W*.58),H),"right":(int(W*.42),0,W,H),"center":(int(W*.19),0,int(W*.81),H),"all":(0,0,W,H)}
+ draw.rectangle(boxes[region],fill=255);return m
+def make_boards(work):
+ import torch,gc
+ from huggingface_hub import snapshot_download
+ from transformers import CLIPVisionModelWithProjection
+ from diffusers import StableDiffusionXLPipeline,EulerAncestralDiscreteScheduler
+ from diffusers.image_processor import IPAdapterMaskProcessor
+ d=outdir(work);d.mkdir(exist_ok=True)
+ for sub in ("elements","boards"): (d/sub).mkdir(exist_ok=True)
+ rows=plan(work)
+ event("تنزيل Animagine + IP-Adapter (مرجع فعلي للصورة)")
+ model=snapshot_download(ANIMAGINE,revision=ANIMAGINE_REV,allow_patterns=["model_index.json","scheduler/*","text_encoder/*","text_encoder_2/*","tokenizer/*","tokenizer_2/*","unet/*","vae/*"],max_workers=2)
+ ipa=snapshot_download(IP_REPO,revision=IP_REV,allow_patterns=["models/image_encoder/config.json","models/image_encoder/model.safetensors","sdxl_models/"+IP_WEIGHT],max_workers=1)
+ enc=CLIPVisionModelWithProjection.from_pretrained(ipa,subfolder="models/image_encoder",torch_dtype=torch.float16,low_cpu_mem_usage=True)
+ pipe=StableDiffusionXLPipeline.from_pretrained(model,image_encoder=enc,torch_dtype=torch.float16,use_safetensors=True,add_watermarker=False,low_cpu_mem_usage=True)
+ pipe.scheduler=EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
+ pipe.load_ip_adapter(ipa,subfolder="sdxl_models",weight_name=IP_WEIGHT,image_encoder_folder=None)
+ pipe.enable_model_cpu_offload();pipe.vae.enable_slicing();pipe.vae.enable_tiling()
+ processor=IPAdapterMaskProcessor()
+ def generate(prompt,negative,seed,width,height,refs,regions,scales,tag):
+  for tok in (pipe.tokenizer,pipe.tokenizer_2):
+   for txt in (prompt,negative):
+    if len(tok(txt,truncation=False)["input_ids"])>tok.model_max_length:
+     raise RuntimeError(tag+" prompt too long")
+  # Same adapter with N references; region masks keep identities on the planned side.
+  # Location goes on the full canvas at a lower scale.
+  pipe.set_ip_adapter_scale([scales])
+  kwargs=dict(prompt=prompt,negative_prompt=negative,width=width,height=height,num_inference_steps=28,guidance_scale=5.5,
+              generator=torch.Generator("cpu").manual_seed(seed),ip_adapter_image=[refs])
+  if width==W and height==H:
+   masks=processor.preprocess([region_mask(r) for r in regions],height=H,width=W)
+   kwargs["cross_attention_kwargs"]={"ip_adapter_masks":[masks.reshape(1,masks.shape[0],masks.shape[2],masks.shape[3])]}
+  def step(p,i,t,k):print(tag,"diffusion",i+1,flush=True);return k
+  kwargs["callback_on_step_end"]=step
+  with torch.inference_mode():return pipe(**kwargs).images[0]
+ try:
+  # Generate fresh, named canonical reference images before any scene. For characters,
+  # the previous portrait is used only as visual conditioning, never pasted into pixels.
+  # An existing style reference is used at low scale for the new places/prop.
+  style_src=Path(work)/"source/inputs/EP01_Assets/places/S03_Family_TV_Room.png"
+  total=len(ELEMENTS)+len(rows);done=0
+  for i,(h,(typ,name,desc,source)) in enumerate(ELEMENTS.items()):
+   src=Path(work)/"source/inputs/EP01_Assets"/source if source else style_src
+   prompt=desc+(", single person, head and shoulders, plain neutral background" if typ=="character" else ", empty scene, no people")+", "+STYLE
+   seed=60211+i*173;sig=sign(dict(rev=REV,desc=prompt,seed=seed,source=sha(src),adapter=IP_REV))
+   p=d/"elements"/(h+".png");size=(832,832) if typ=="character" else (W,H)
+   if not image_ok(p,sig,*size):
+    quarantine(d,p,p.with_suffix(".json"));event("تصميم العنصر "+name)
+    ref=image_ref(src)
+    if typ=="character":
+     # Head+shoulders reference from upper half, original aspect never becomes output.
+     w,h0=ref.size;ref=ref.crop((0,0,w,min(h0,w)))
+    im=generate(prompt,NEG,seed,*size,[ref],["all"],[.63 if typ=="character" else .23],h)
+    save_image(im,p,sig,dict(handle=h,display_name=name,prompt=prompt,visual_status="unreviewed"))
+   done+=1;progress(done,total,"element @"+h)
+  rows=manifest(work,rows)
+  for x in rows:
+   rs=x["refs"];desc=", ".join(ELEMENTS[r["handle"]][2] for r in rs if r["role"]=="character")
+   # Keep character descriptions concise; prompt explicitly describes the room even
+   # when a location reference is attached. The named legend is saved for inspection.
+   room="modest dark Saudi room" if "@threshold" in x["mentions"] else ""
+   ptext=", ".join(v for v in (x["description"],desc,room,STYLE) if v)
+   # Fit both CLIP token budgets without silently truncating identity: remove only
+   # redundant textual traits when multi-character refs carry those details.
+   if any(len(tok(ptext,truncation=False)["input_ids"])>tok.model_max_length for tok in (pipe.tokenizer,pipe.tokenizer_2)):
+    ptext=", ".join(v for v in (x["description"],room,STYLE) if v)
+   p=d/"boards"/(x["id"]+".png");sig=sign(dict(shot=x,prompt=ptext,adapter=IP_REV))
+   if not image_ok(p,sig,W,H):
+    quarantine(d,p,p.with_suffix(".json"));event("رسم المشهد "+x["id"]+" "+x["mentions"])
+    refs=[image_ref(r["src"]) for r in rs]
+    regions=[x["regions"][r["handle"]] for r in rs]
+    scales=[.68 if r["role"]=="character" else .58 if r["role"]=="prop" else .40 for r in rs]
+    im=generate(ptext,NEG,x["seed"],W,H,refs,regions,scales,x["id"])
+    save_image(im,p,sig,dict(shot=x,prompt=ptext,visual_status="unreviewed"))
+   done+=1;progress(done,total,x["id"])
+ finally:
+  del pipe,enc;gc.collect();torch.cuda.empty_cache()
+ items=[(d/"elements"/(h+".png"),"@"+h) for h in ELEMENTS]+[(d/"boards"/(x["id"]+".png"),x["id"]+" "+x["mentions"]) for x in rows]
+ sheet=Image.new("RGB",(960,((len(items)+2)//3)*202),(15,20,30));draw=ImageDraw.Draw(sheet)
+ for i,(p,label) in enumerate(items):
+  im=image_ref(p);im.thumbnail((316,176));xx=(i%3)*320;yy=(i//3)*202
+  sheet.paste(im,(xx+(320-im.width)//2,yy));draw.text((xx+2,yy+178),label[:44],fill="white")
+ sheet.save(d/"OpenField_board_review.jpg",quality=93)
+def checked_shots(work):
+ d=outdir(work);data=json.loads((d/"shot_manifest.json").read_text());rows=data["shots"]
+ expected=plan(work)
+ if len(rows)!=len(expected):raise RuntimeError("Shot manifest count")
+ for x,y in zip(rows,expected):
+  if any(x[k]!=y[k] for k in y):raise RuntimeError("Stale shot manifest")
+  for r in x["refs"]:
+   if sha(r["src"])!=r["sha256"]:raise RuntimeError("Locked reference changed")
+  p=d/"boards"/(x["id"]+".png");m=json.loads(p.with_suffix(".json").read_text())
+  if m["shot"]!=x or not image_ok(p,sign(dict(shot=x,prompt=m["prompt"],adapter=IP_REV)),W,H):raise RuntimeError("Unverified board "+x["id"])
+ return rows
+def motion(work):
+ rows=checked_shots(work);d=outdir(work)
+ r,base=import_renderer(Path(work)/"source",d)
+ event("تحريك اللقطات المعتمدة فقط بعد تحرير نموذج الصور")
+ api=r.get_api();stop=threading.Event()
+ def tail():
+  offset=0
+  while not stop.wait(2):
+   try:
+    with api[3].open("r",errors="replace") as f:f.seek(offset);data=f.read();offset=f.tell()
+    for line in data.splitlines()[-8:]:print("LTX:",line[-500:],flush=True)
+   except OSError:pass
+ thread=threading.Thread(target=tail,daemon=True);thread.start()
+ clips=[]
+ try:
+  for i,x in enumerate(rows):
+   event("تحريك "+x["id"]);src=r.BOARD/(x["id"]+".png");p=r.CLIP/(x["id"]+".mp4");meta=p.with_suffix(".json")
+   if p.exists() or meta.exists():
+    try:
+     m=json.loads(meta.read_text());ok=valid_clip(p,x["render_frames"]) and m["sha256"]==sha(p) and m["source_sha256"]==sha(src) and m["seed"]==x["seed"] and m["graph"]["3"]["inputs"]["text"]==x["motion_prompt"]
+    except (OSError,ValueError,KeyError):ok=False
+    if not ok:quarantine(d,p,meta)
+   p=r.render(api,x,src,x["seed"]);cut=r.CUT/(x["id"]+"_silent.mp4")
+   trim_silent(p,cut,x["frames"]);clips.append(cut)
+   progress(i+1,len(rows),x["id"])
+ finally:
+  stop.set();thread.join(timeout=4)
+  if api[2].poll() is None:api[2].terminate();api[2].wait(timeout=30)
+ event("المونتاج حسب تسلسل المشهد والصوت")
+ raw=d/"S01_native.mp4";concat_video(clips,raw,2215)
+ final=d/"S01_OpenField_92s.mp4";compose_v2(work,raw,final,2215)
+ print("VERIFIED technical export, visual QA pending:",final,flush=True)
+def main():
+ p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--phase",required=True,choices=["plan","boards","motion"]);a=p.parse_args()
+ work=Path(a.work).resolve()
+ if a.phase=="plan":print(json.dumps(plan(work),ensure_ascii=False,indent=2))
+ elif a.phase=="boards":make_boards(work)
+ else:motion(work)
+if __name__=="__main__":main()
