@@ -114,6 +114,88 @@
           "git_blob_sha1": "ceecc5670c8679a751ab28717c1f0a5a2b92ac1d"
         }
       ]
+    },
+    "recordings": {
+      "filename": "KHAWF_EP1_all.zip",
+      "bytes": 179065739,
+      "sha256": "ded024acf2df5846548185022a1e0dcec1a6fd80cfbcc4aab5c775271397c773",
+      "parts": [
+        {
+          "path": "ep01/recordings/part-000.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "e0af97b62fae30185d9c0c13df39a4b9c0a339c7"
+        },
+        {
+          "path": "ep01/recordings/part-001.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "83fcd55cb24b5425265f9d9a3453aeca32594e95"
+        },
+        {
+          "path": "ep01/recordings/part-002.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "8d600fbd3ba27ee1b33f839af01c0e26e28d3172"
+        },
+        {
+          "path": "ep01/recordings/part-003.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "4445fbdbf3ab309803f14e0dcacf5d3b54276e2e"
+        },
+        {
+          "path": "ep01/recordings/part-004.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "e1b012f85a5f3ff743e8a28ea5a1c13f316c67c3"
+        },
+        {
+          "path": "ep01/recordings/part-005.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "579b22261a40c9c79dd0f995cffd61094d5eac55"
+        },
+        {
+          "path": "ep01/recordings/part-006.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "867ca5928b02603e1745ae653452af0d47cf817c"
+        },
+        {
+          "path": "ep01/recordings/part-007.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "992f40145c67a0bcbd7d23e037b517f73e88c2db"
+        },
+        {
+          "path": "ep01/recordings/part-008.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "9a82be45d727f2e45c1679656cf1e5998251dd25"
+        },
+        {
+          "path": "ep01/recordings/part-009.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "67dc2a739c695eacaff9d4ea3a744456193a0f59"
+        },
+        {
+          "path": "ep01/recordings/part-010.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "c629bd0006c582748591aad65ecf7be137100ec4"
+        },
+        {
+          "path": "ep01/recordings/part-011.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "741aaacfc2386e1b5b346eb17961f90473bd97fe"
+        },
+        {
+          "path": "ep01/recordings/part-012.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "c263121621b6c2a0adf710da68662a2cb5bee0f1"
+        },
+        {
+          "path": "ep01/recordings/part-013.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "b5d7d11e61f1a60454172d5b932c525162d1c77a"
+        },
+        {
+          "path": "ep01/recordings/part-014.bin",
+          "bytes": 11065739,
+          "git_blob_sha1": "e0a9f92dfe26f4a748aae6a0b201bdfd5d233a9e"
+        }
+      ]
     }
   }
 }
