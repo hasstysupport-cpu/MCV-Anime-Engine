@@ -91,6 +91,23 @@
           "git_blob_sha1": "6d53f864b1427dac8cfb01f5539099f6d3f4a133"
         }
       ]
+    },
+    "opening": {
+      "filename": "MCV_Khof_S01_Boards.zip",
+      "bytes": 15101692,
+      "sha256": "5888059ab6e0f09c3d4684470d0367b06b1d4eefe3f7ad68751cb03f8bb8a350",
+      "parts": [
+        {
+          "path": "ep01/opening/part-000.bin",
+          "bytes": 12000000,
+          "git_blob_sha1": "2d65f09f2790b4b26ccf69dbed261597fd8d6f4f"
+        },
+        {
+          "path": "ep01/opening/part-001.bin",
+          "bytes": 3101692,
+          "git_blob_sha1": "97df61c17034234998a6e76a5a369f1b6fd0dff7"
+        }
+      ]
     }
   }
 }
