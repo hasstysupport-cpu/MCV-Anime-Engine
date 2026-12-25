@@ -10,7 +10,8 @@ class FilmTests(unittest.TestCase):
         d=json.loads(Path("Film.ipynb").read_text())
         for c in d["cells"]:
             if c["cell_type"]=="code":compile("".join(c["source"]),c["id"],"exec")
-        self.assertIn("drive.mount",json.dumps(d))
+        self.assertNotIn("drive.mount",json.dumps(d))
+        self.assertIn("film_pack.py",json.dumps(d))
 
     def test_frame_allocation(self):
         self.assertEqual(sum(split_frames(33089,[1,2,3])),33089)

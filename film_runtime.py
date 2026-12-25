@@ -20,10 +20,9 @@ def prepare(env,comfy):
         with tempfile.TemporaryDirectory() as tmp:
             constraints=Path(tmp)/"constraints.txt";constraints.write_text(f"torch=={ver[0]}\ntorchvision=={ver[1]}\n")
             run([sys.executable,"-m","pip","--python",py,"install","--progress-bar","on","-c",constraints,
-                 "-r",Path(__file__).with_name("requirements.txt"),"-r",comfy/"requirements.txt","gdown>=5,<7"])
+                 "-r",Path(__file__).with_name("requirements.txt"),"-r",comfy/"requirements.txt"])
         marker.write_text(COMFY_COMMIT)
-    # gdown is also needed if a reused marker predates the film setup.
-    run([py,"-c","import gdown, torch; from diffusers import StableDiffusionXLImg2ImgPipeline; print('Film runtime imports OK; CUDA:',torch.cuda.is_available())"])
+    run([py,"-c","import torch; from diffusers import StableDiffusionXLImg2ImgPipeline; print('Film runtime imports OK; CUDA:',torch.cuda.is_available())"])
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--env",required=True);p.add_argument("--comfy",required=True);a=p.parse_args();prepare(a.env,a.comfy)

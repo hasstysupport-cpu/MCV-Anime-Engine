@@ -1,10 +1,10 @@
-"""Fetch the original signed-by-hash project and load private aligned audio."""
+"""Fetch checksum-verified originals and aligned audio from GitHub."""
 import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
+from github_assets import fetch_archive
 
 PROJECT_SHA="fc5d4db15e50c851a05ca711fc85cbfe24c286b34ebf1c20362fe489e25c5f24"
 PROJECT_SIZE=181964296
-PROJECT_ID="1QrnDOYo1dqgJLE3RqLtqjq6ssnIGOh9R"
 AUDIO_SHA="bf23c5600dbda7427469db54e53258058eef9433f52b5e8947126813980a4791"
 
 def sha(path):
@@ -44,21 +44,19 @@ def verify_inputs(root):
             raise RuntimeError("Input damaged: "+row["path"])
         if i%10==0 or i==len(rows):progress(i,len(rows),f"{i}/{len(rows)} verified")
 
-def prepare(work, audio):
+def prepare(work, audio=None):
     work=Path(work).resolve();work.mkdir(parents=True,exist_ok=True)
     project=work/"source"; voice=work/"audio"; archive=work/"source.zip"
     event("التحقق من حزمة الصور واللقطات الأصلية")
     if not project.exists():
         if not archive.exists():
-            partial=archive.with_suffix(".zip.part")
-            subprocess.run([sys.executable,"-m","gdown",PROJECT_ID,"-O",str(partial)],check=True)
-            if partial.stat().st_size!=PROJECT_SIZE or sha(partial)!=PROJECT_SHA:
-                raise RuntimeError("Original project download checksum mismatch.")
-            partial.rename(archive)
+            fetch_archive("project",archive)
         event("فك حزمة الفيلم الأصلية")
         extract(archive,project,PROJECT_SHA)
     event("فحص بصمات الصور واللقطات")
     verify_inputs(project)
+    if audio is None:
+        audio=fetch_archive("audio",work/"MCV_Khof_EP01_Aligned_Audio.zip")
     event("التحقق من الصوت الجديد")
     if sha(audio)!=AUDIO_SHA:raise RuntimeError("Choose MCV_Khof_EP01_Aligned_Audio.zip, not the old recording.")
     if not voice.exists():extract(audio,voice,AUDIO_SHA)
@@ -72,4 +70,4 @@ def prepare(work, audio):
     print("Verified: original assets, 12 scenes, 244 lines; 22:58.7 new audio.",flush=True)
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--audio",required=True);a=p.parse_args();prepare(a.work,a.audio)
+    p=argparse.ArgumentParser();p.add_argument("--work",required=True);p.add_argument("--audio");a=p.parse_args();prepare(a.work,a.audio)
