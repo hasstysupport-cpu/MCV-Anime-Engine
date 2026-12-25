@@ -2,3 +2,6 @@
 __pycache__/
 *.mp4
 .cache/
+.venv/
+outputs/
+.ipynb_checkpoints/

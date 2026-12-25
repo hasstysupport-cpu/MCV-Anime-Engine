@@ -1,7 +1,12 @@
+# torch is supplied by the CUDA environment (e.g. Colab), not replaced here.
 diffusers==0.36.0
-transformers>=4.49,<5
-accelerate>=1.2
-sentencepiece
-imageio[ffmpeg]
+transformers==4.57.3
+accelerate>=1.2,<2
+huggingface-hub>=0.34,<1
+safetensors>=0.4.3
+sentencepiece>=0.2
+protobuf>=4.25
+Pillow>=10
+imageio[ffmpeg]>=2.34,<3
 python-telegram-bot>=21,<23
-psutil
+psutil>=5.9
