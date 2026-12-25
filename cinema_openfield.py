@@ -77,6 +77,40 @@ def region_mask(region):
  m=Image.new("L",(W,H),0);draw=ImageDraw.Draw(m)
  boxes={"left":(0,0,int(W*.58),H),"right":(int(W*.42),0,W,H),"center":(int(W*.19),0,int(W*.81),H),"all":(0,0,W,H)}
  draw.rectangle(boxes[region],fill=255);return m
+def adapter_inputs(pipe,processor,width,height,refs,regions,scales):
+ """Diffusers 0.36: scalar scale for an unmasked image, per-image scales only with masks."""
+ if not refs or not len(refs)==len(regions)==len(scales):
+  raise ValueError("IP-Adapter reference/region/scale count mismatch")
+ weights=[float(s) for s in scales]
+ kwargs={"ip_adapter_image":[refs]}
+ if len(refs)==1 and regions[0]=="all":
+  # A singleton list in the scale slot reaches list * Tensor in the unmasked processor.
+  pipe.set_ip_adapter_scale(weights[0])
+ else:
+  pipe.set_ip_adapter_scale([weights])
+  masks=processor.preprocess([region_mask(r) for r in regions],height=height,width=width)
+  kwargs["cross_attention_kwargs"]={"ip_adapter_masks":[masks.reshape(1,len(refs),height,width)]}
+ return kwargs
+
+def check_adapter_attention():
+ """Execute the real attention processor on tiny CPU tensors, before loading model weights."""
+ import torch
+ from diffusers.models.attention_processor import Attention, IPAdapterAttnProcessor2_0
+ from diffusers.image_processor import IPAdapterMaskProcessor
+ from types import SimpleNamespace
+ attn=Attention(query_dim=8,cross_attention_dim=8,heads=2,dim_head=4)
+ proc=IPAdapterAttnProcessor2_0(hidden_size=8,cross_attention_dim=8,num_tokens=(4,),scale=1.0)
+ def set_scale(value):proc.scale=value if isinstance(value,list) else [value]
+ pipe=SimpleNamespace(set_ip_adapter_scale=set_scale)
+ processor=IPAdapterMaskProcessor()
+ for regions,weights in [(["all"],[.63]),(["left","right","all"],[.68,.68,.4]),(["center"],[.58])]:
+  n=len(regions);kwargs=adapter_inputs(pipe,processor,64,64,[None]*n,regions,weights)
+  with torch.inference_mode():
+   result=proc(attn,torch.randn(2,16,8),encoder_hidden_states=(torch.randn(2,6,8),[torch.randn(2,n,4,8)]),**kwargs.get("cross_attention_kwargs",{}))
+  if result.shape!=(2,16,8) or not torch.isfinite(result).all():
+   raise RuntimeError("IP-Adapter CPU attention preflight failed")
+ print("IP-Adapter attention preflight passed (single and regional references)",flush=True)
+
 def make_boards(work):
  import torch,gc
  from huggingface_hub import snapshot_download
@@ -86,6 +120,8 @@ def make_boards(work):
  d=outdir(work);d.mkdir(exist_ok=True)
  for sub in ("elements","boards"): (d/sub).mkdir(exist_ok=True)
  rows=plan(work)
+ event("فحص IP-Adapter على CPU قبل تحميل الأوزان")
+ check_adapter_attention()
  event("تنزيل Animagine + IP-Adapter (مرجع فعلي للصورة)")
  model=snapshot_download(ANIMAGINE,revision=ANIMAGINE_REV,allow_patterns=["model_index.json","scheduler/*","text_encoder/*","text_encoder_2/*","tokenizer/*","tokenizer_2/*","unet/*","vae/*"],max_workers=2)
  ipa=snapshot_download(IP_REPO,revision=IP_REV,allow_patterns=["models/image_encoder/config.json","models/image_encoder/model.safetensors","sdxl_models/"+IP_WEIGHT],max_workers=1)
@@ -100,14 +136,9 @@ def make_boards(work):
    for txt in (prompt,negative):
     if len(tok(txt,truncation=False)["input_ids"])>tok.model_max_length:
      raise RuntimeError(tag+" prompt too long")
-  # Same adapter with N references; region masks keep identities on the planned side.
-  # Location goes on the full canvas at a lower scale.
-  pipe.set_ip_adapter_scale([scales])
   kwargs=dict(prompt=prompt,negative_prompt=negative,width=width,height=height,num_inference_steps=28,guidance_scale=5.5,
-              generator=torch.Generator("cpu").manual_seed(seed),ip_adapter_image=[refs])
-  if width==W and height==H:
-   masks=processor.preprocess([region_mask(r) for r in regions],height=H,width=W)
-   kwargs["cross_attention_kwargs"]={"ip_adapter_masks":[masks.reshape(1,masks.shape[0],masks.shape[2],masks.shape[3])]}
+              generator=torch.Generator("cpu").manual_seed(seed))
+  kwargs.update(adapter_inputs(pipe,processor,width,height,refs,regions,scales))
   def step(p,i,t,k):print(tag,"diffusion",i+1,flush=True);return k
   kwargs["callback_on_step_end"]=step
   with torch.inference_mode():return pipe(**kwargs).images[0]
