@@ -17,6 +17,7 @@ def setup(envdir):
     envdir = Path(envdir).expanduser().resolve()
     py = envdir / "bin" / "python"
     if not py.is_file():
+        print("MCV_STATUS إعداد بيئة Python", flush=True)
         try:
             # --without-pip avoids ensurepip failure on Colab's Debian Python.
             run([sys.executable, "-m", "venv", "--without-pip", "--system-site-packages", envdir])
@@ -35,11 +36,13 @@ def setup(envdir):
             text=True).strip()
     except subprocess.CalledProcessError as exc:
         raise RuntimeError("Install CUDA-enabled PyTorch in the host environment first.") from exc
+    print("MCV_STATUS تثبيت المكتبات المطلوبة", flush=True)
     with tempfile.TemporaryDirectory(prefix="mcv-constraints-") as folder:
         constraints = Path(folder) / "constraints.txt"
         constraints.write_text(f"torch=={torch_version}\n")
         run([sys.executable, "-m", "pip", "--python", py, "install",
-             "-c", constraints, "-r", repo / "requirements.txt"])
+             "--progress-bar", "on", "-c", constraints, "-r", repo / "requirements.txt"])
+    print("MCV_STATUS اختبار استيراد المكتبات وCUDA", flush=True)
     run([py, "-c", "import torch; print('PyTorch:', torch.__version__, 'CUDA:', torch.cuda.is_available()); from diffusers import LTXPipeline, LTXVideoTransformer3DModel, AutoencoderKLLTXVideo; from transformers import T5EncoderModel; import telegram; print('Imports OK')"])
     return py
 

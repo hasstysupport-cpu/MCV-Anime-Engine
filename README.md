@@ -24,3 +24,6 @@ Set TELEGRAM_BOT_TOKEN and TELEGRAM_OWNER_ID privately as environment variables;
 python -m unittest discover -s tests -v
 ```
 CPU tests exercise validation, configuration, notebook syntax, atomic output, and FFprobe checks. They do not download weights or verify GPU image quality.
+
+### Live progress
+The notebook displays a live Arabic status card for Git, dependency installation, CUDA checks, model downloads and rendering. The model download bar counts bytes of **completed, size-verified files** in the official Hugging Face snapshot (including cached files); partial-file progress and download speed appear in the live log when the downloader provides them. The rendering bar reports actual diffusion steps. Steps without a measurable total display an elapsed timer and a live log, not an invented percentage.

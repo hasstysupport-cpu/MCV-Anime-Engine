@@ -80,13 +80,14 @@ class Engine:
         torch = self.torch
         dtype = torch.bfloat16 if torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16
         tokenizer = T5Tokenizer.from_pretrained(self.model_id, subfolder="tokenizer")
-        print("Stage 1/3: loading T5 encoder alone (first run downloads weights).", flush=True)
+        print("MCV_STATUS تحميل مشفّر النص T5 على GPU", flush=True)
         encoder = None
         try:
             encoder = T5EncoderModel.from_pretrained(
                 self.model_id, subfolder="text_encoder", dtype=dtype,
                 low_cpu_mem_usage=True, device_map={"": 0},
                 use_safetensors=True).eval()
+            print("MCV_STATUS تحويل الوصف إلى تمثيل رقمي", flush=True)
             tokens = tokenizer([prompt, NEGATIVE], padding="max_length", max_length=128,
                                truncation=True, return_tensors="pt")
             mask = tokens.attention_mask.bool().cpu()
@@ -107,7 +108,7 @@ class Engine:
         torch = self.torch
         dtype = torch.bfloat16 if torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16
         pipe = transformer = vae = None
-        print("Stage 2/3: loading video transformer and VAE; T5 released.", flush=True)
+        print("MCV_STATUS تحميل موديل الفيديو بعد تحرير T5", flush=True)
         try:
             transformer = LTXVideoTransformer3DModel.from_pretrained(
                 self.model_id, subfolder="transformer", torch_dtype=dtype,
@@ -128,10 +129,21 @@ class Engine:
             # Inputs are precomputed; move them explicitly because encode_prompt
             # does not move caller-supplied tensors in Diffusers 0.36.
             args = {k: v.to("cuda:0") for k, v in args.items()}
+            print("MCV_STATUS توليد حركة الفيديو", flush=True)
+            def step_done(pipeline, step_index, timestep, callback_kwargs):
+                completed = step_index + 1
+                print("MCV_PROGRESS " + json.dumps({
+                    "done": completed, "total": steps,
+                    "detail": f"{completed}/{steps} diffusion steps"
+                }), flush=True)
+                if completed == steps:
+                    print("MCV_STATUS فك ترميز الإطارات", flush=True)
+                return callback_kwargs
             with torch.inference_mode():
                 return pipe(**args, width=width, height=height, num_frames=frames,
                             frame_rate=fps, num_inference_steps=steps, guidance_scale=3.0,
-                            generator=torch.Generator(device="cpu").manual_seed(seed)).frames[0]
+                            generator=torch.Generator(device="cpu").manual_seed(seed),
+                            callback_on_step_end=step_done).frames[0]
         finally:
             del pipe, transformer, vae
             cleanup(torch)
@@ -149,7 +161,7 @@ class Engine:
         try:
             args = self._encode("Hand-drawn 2D anime, cinematic composition, " + prompt.strip())
             video = self._render(args, width, height, frames, steps, fps, seed)
-            print("Stage 3/3: encoding and validating MP4.", flush=True)
+            print("MCV_STATUS تصدير الفيديو والتحقق من MP4", flush=True)
             with tempfile.NamedTemporaryFile(dir=output.parent, suffix=".mp4", delete=False) as f:
                 temp = Path(f.name)
             # Explicit macro block size avoids silently resizing to another resolution.
