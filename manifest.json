@@ -1,199 +1,94 @@
 {
-  "schema": 1,
   "archives": {
-    "audio": {
-      "filename": "MCV_Khof_EP01_Aligned_Audio.zip",
-      "bytes": 36069108,
-      "sha256": "bf23c5600dbda7427469db54e53258058eef9433f52b5e8947126813980a4791",
+    "boards": {
+      "filename": "MCV_Khof_EP01_Boards.zip",
+      "bytes": 199507172,
+      "sha256": "4edbd768a0b5f53d0f3f131708a55b52383a22e2d6a779f8881b9ab95b197072",
       "parts": [
         {
-          "path": "ep01/audio/part-000.bin",
-          "bytes": 2400000,
-          "git_blob_sha1": "bbe8e5ca953a10ca524c7a9338c494a4007cc450"
-        },
-        {
-          "path": "ep01/audio/part-001.bin",
+          "path": "ep01/boards/part-000.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "c8baced2f799c45818c60c7b3be741a518f1230c"
+          "git_blob_sha1": "a3345ef3fcbbe4ef020642cac0b11d8549f6211f"
         },
         {
-          "path": "ep01/audio/part-002.bin",
+          "path": "ep01/boards/part-001.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "c3d1ab75556537d5f92021b4f29cbf9e147903a9"
+          "git_blob_sha1": "2b19f7254ac270852243df7a8e123bd6f32cd578"
         },
         {
-          "path": "ep01/audio/part-003.bin",
-          "bytes": 9669108,
-          "git_blob_sha1": "28b265230ea3d0ab9ecc9d11b11cd4411519d170"
-        }
-      ]
-    },
-    "project": {
-      "filename": "MCV_Khof_Resume_V2.zip",
-      "bytes": 181964296,
-      "sha256": "fc5d4db15e50c851a05ca711fc85cbfe24c286b34ebf1c20362fe489e25c5f24",
-      "parts": [
-        {
-          "path": "ep01/project/part-000.bin",
+          "path": "ep01/boards/part-002.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "c0b2918ae3cc2ceadd108e0f0fdecb13abcba2c6"
+          "git_blob_sha1": "4e6db97b1b2b329bc7f3632f389154f6416b3fbc"
         },
         {
-          "path": "ep01/project/part-001.bin",
+          "path": "ep01/boards/part-003.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "c6fc15e3adb84054e049544587d06208f9dfac1c"
+          "git_blob_sha1": "f86bb602d029154cae9aecad3d875979b999885c"
         },
         {
-          "path": "ep01/project/part-002.bin",
+          "path": "ep01/boards/part-004.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "7acc203bf0831671793757fdeeba63ba87b02653"
+          "git_blob_sha1": "35b5a690162df0b9b405a2cbb48cab2a14b9dab9"
         },
         {
-          "path": "ep01/project/part-003.bin",
+          "path": "ep01/boards/part-005.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "3e6509aa6a8ffc807141c96b09bd923ac24671e2"
+          "git_blob_sha1": "abe7137a1f1810fcae83623aebb14c3d088c2e84"
         },
         {
-          "path": "ep01/project/part-004.bin",
+          "path": "ep01/boards/part-006.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "fa9f03d4f619f662f5b6c89c7ed8e4cd50a1d335"
+          "git_blob_sha1": "1363e1639fdbf06604ef342413b0e03668a85aa7"
         },
         {
-          "path": "ep01/project/part-005.bin",
+          "path": "ep01/boards/part-007.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "4759cee1cfedb0f93128969a9a9dd94ca5d53bce"
+          "git_blob_sha1": "9d5cebdf4d8094af325b5c7c86423cf62c37d9f4"
         },
         {
-          "path": "ep01/project/part-006.bin",
+          "path": "ep01/boards/part-008.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "129bc741859f83b5aebdb10db355ed048feadf25"
+          "git_blob_sha1": "adeafd20509f10f7a97842abafaa8d22aa045f87"
         },
         {
-          "path": "ep01/project/part-007.bin",
+          "path": "ep01/boards/part-009.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "3a89c0429f8fce6d3f56e9090de2454aa847acc3"
+          "git_blob_sha1": "f1a7dde3632ffaaf0a27dd3d8280fb0600fec839"
         },
         {
-          "path": "ep01/project/part-008.bin",
+          "path": "ep01/boards/part-010.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "d89e28a2a0c3c3b27a3588ee947ba91bd11ceed0"
+          "git_blob_sha1": "6f85efdbd0080eaf763019a63c200a614337a0bd"
         },
         {
-          "path": "ep01/project/part-009.bin",
+          "path": "ep01/boards/part-011.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "8014f42434f12ec0a840c66de16aa37ea54ec6a2"
+          "git_blob_sha1": "4c1f4d7e4cfbfc4cb61c720779d5767eb6776186"
         },
         {
-          "path": "ep01/project/part-010.bin",
+          "path": "ep01/boards/part-012.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "e5dc067c234684327c9574aab4be1c30cd361690"
+          "git_blob_sha1": "c8511121c85d61c6716d325d429d40bb38d125ae"
         },
         {
-          "path": "ep01/project/part-011.bin",
+          "path": "ep01/boards/part-013.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "aeb33f2c1350c40dd329d415c9a95a21d44b1432"
+          "git_blob_sha1": "e0c3a3cba676f7019f672e396faaced1a7590ca2"
         },
         {
-          "path": "ep01/project/part-012.bin",
+          "path": "ep01/boards/part-014.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "f6fe8b4e84d9b335ec2e5603e84f822c199762c1"
+          "git_blob_sha1": "f6662f80c56b3574628e8a8621e404107998ceaf"
         },
         {
-          "path": "ep01/project/part-013.bin",
+          "path": "ep01/boards/part-015.bin",
           "bytes": 12000000,
-          "git_blob_sha1": "879bae4f575382945f661414c87c8362f5e659e9"
+          "git_blob_sha1": "735ac8bc8b54c319f1a94667256f8118670e3135"
         },
         {
-          "path": "ep01/project/part-014.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "140882ed61ae87c4252ee443a0cf7b99f55ec1b1"
-        },
-        {
-          "path": "ep01/project/part-015.bin",
-          "bytes": 1964296,
-          "git_blob_sha1": "ceecc5670c8679a751ab28717c1f0a5a2b92ac1d"
-        }
-      ]
-    },
-    "recordings": {
-      "filename": "KHAWF_EP1_all.zip",
-      "bytes": 179065739,
-      "sha256": "ded024acf2df5846548185022a1e0dcec1a6fd80cfbcc4aab5c775271397c773",
-      "parts": [
-        {
-          "path": "ep01/recordings/part-000.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "e0af97b62fae30185d9c0c13df39a4b9c0a339c7"
-        },
-        {
-          "path": "ep01/recordings/part-001.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "83fcd55cb24b5425265f9d9a3453aeca32594e95"
-        },
-        {
-          "path": "ep01/recordings/part-002.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "8d600fbd3ba27ee1b33f839af01c0e26e28d3172"
-        },
-        {
-          "path": "ep01/recordings/part-003.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "4445fbdbf3ab309803f14e0dcacf5d3b54276e2e"
-        },
-        {
-          "path": "ep01/recordings/part-004.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "e1b012f85a5f3ff743e8a28ea5a1c13f316c67c3"
-        },
-        {
-          "path": "ep01/recordings/part-005.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "579b22261a40c9c79dd0f995cffd61094d5eac55"
-        },
-        {
-          "path": "ep01/recordings/part-006.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "867ca5928b02603e1745ae653452af0d47cf817c"
-        },
-        {
-          "path": "ep01/recordings/part-007.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "992f40145c67a0bcbd7d23e037b517f73e88c2db"
-        },
-        {
-          "path": "ep01/recordings/part-008.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "9a82be45d727f2e45c1679656cf1e5998251dd25"
-        },
-        {
-          "path": "ep01/recordings/part-009.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "67dc2a739c695eacaff9d4ea3a744456193a0f59"
-        },
-        {
-          "path": "ep01/recordings/part-010.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "c629bd0006c582748591aad65ecf7be137100ec4"
-        },
-        {
-          "path": "ep01/recordings/part-011.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "741aaacfc2386e1b5b346eb17961f90473bd97fe"
-        },
-        {
-          "path": "ep01/recordings/part-012.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "c263121621b6c2a0adf710da68662a2cb5bee0f1"
-        },
-        {
-          "path": "ep01/recordings/part-013.bin",
-          "bytes": 12000000,
-          "git_blob_sha1": "b5d7d11e61f1a60454172d5b932c525162d1c77a"
-        },
-        {
-          "path": "ep01/recordings/part-014.bin",
-          "bytes": 11065739,
-          "git_blob_sha1": "e0a9f92dfe26f4a748aae6a0b201bdfd5d233a9e"
+          "path": "ep01/boards/part-016.bin",
+          "bytes": 7507172,
+          "git_blob_sha1": "6d53f864b1427dac8cfb01f5539099f6d3f4a133"
         }
       ]
     }
