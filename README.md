@@ -50,6 +50,8 @@ Brand artwork above illustrates the workflow; it is not an example of benchmarke
 
 | Notebook | Use it for |
 | :--- | :--- |
+| [**Next Design — FLUX.2** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextDesign.ipynb) | **Experimental:** GGUF character sheets, 16 cast, verified ZIP and GoFile; no GPU validation yet |
+| [**Next Motion — Wan 2.2** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextMotion.ipynb) | **Experimental:** same-shot Q4/Q5 comparison, local GGUF, RAM/GPU/disk measurements |
 | [**Design Studio** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/DesignStudio.ipynb) | Character model sheets: 4 views, 6 expressions, 4 hand studies; optional environment concepts and GoFile ZIP |
 | [**OpenField** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/OpenField.ipynb) | **Recommended:** 7 named elements, 15 storyboards, 92-second opening |
 | [**Boards** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Boards.ipynb) | Image-only production and verified ZIP handoff |
