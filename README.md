@@ -148,3 +148,9 @@ Review each upstream model license and the rights of any story, audio or artwork
 [Open the studio notebook](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/OpenField.ipynb) · [View source](https://github.com/hasstysupport-cpu/MCV-Anime-Engine) · [Give feedback](https://github.com/hasstysupport-cpu/MCV-Anime-Engine/issues)
 
 </div>
+
+### Quick S01 · Character-first cinematic trial
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/QuickS01.ipynb)
+
+Separate FLUX.2 Klein 4B reference design and Wan 2.2 TI2V 5B GGUF motion on ComfyUI; no native CUDA build. The default run produces twelve character panels (Khawf and Ammar), fifteen storyboards, and 2,215 frames (92.292 seconds) with the existing aligned dialogue and subtitles. The 37 short native motion segments are independently checkpointed; long shots continue from their previous displayed final frame. Q4 is the default; Q5 is optional. GPU availability, quality, and actual peak memory remain unverified. Inspect footage before publication. Approximate model download: 19 GB. The Colab SSD is ephemeral, so download checkpoints before disconnecting. Model and engine versions are pinned in the notebook. GoFile upload is optional and contains only the finished video and generated review sheets.
