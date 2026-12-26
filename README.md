@@ -50,7 +50,7 @@ Brand artwork above illustrates the workflow; it is not an example of benchmarke
 
 | Notebook | Use it for |
 | :--- | :--- |
-| [**ImageGen S01 Motion — 15 ready boards** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/77b6ed8ca3c5a926c5083e3d9ad3b998cf017815/ImageGenMotion.ipynb) | Animate 15 verified images fetched automatically by URL with Wan 2.2; first-shot test by default; full 92-second option; GPU validation pending. |
+| [**ImageGen S01 Motion — 15 ready boards** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/69628c1422a59fc3c20fa6a731341234f6f609cf/ImageGenMotion.ipynb) | Animate 15 verified images fetched automatically by URL with Wan 2.2; first-shot test by default; full 92-second option; GPU validation pending. |
 | [**Next Review — 4 panels** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextReview.ipynb) | Preview HERO and AMMAR front + three-quarter views before full cast generation; pinned runtime |
 | [**Next Approved Motion** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextApprovedMotion.ipynb) | Animate one user-selected landscape still, no FLUX download; pinned runtime |
 | [**Next Design — FLUX.2** ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextDesign.ipynb) | **Experimental:** GGUF character sheets, 16 cast, verified ZIP and GoFile; no GPU validation yet |
