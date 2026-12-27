@@ -1,116 +1,122 @@
 <div align="center">
-<img src="docs/artwork/hero.svg" alt="MCV Anime Engine — from concept to cinema" width="100%">
+  <img src="docs/artwork/hero.svg" alt="MCV Studio · From concept to cinema" width="100%">
+  <h1>MCV Anime Engine</h1>
+  <p><strong>AI-assisted 2D film production, one shot at a time.</strong></p>
 
-# MCV Anime Engine
+[![Launch Studio](https://img.shields.io/badge/OPEN%20STUDIO-Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb)
+[![Motion Lab](https://img.shields.io/badge/MOTION%20LAB-Hugging%20Face-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/spaces/mmmbfr/MCV-Anime-Engine)
+[![Agent Skill](https://img.shields.io/badge/AGENT%20SKILL-READ%20NOW-805AD5?style=for-the-badge)](skills/mcv-film-studio/SKILL.md)
 
-**Character-first cinematic 2D animation — one shot at a time.**<br>
-Design · Storyboard · Animate · Review · Assemble
+[![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://python.org/)
+[![ComfyUI](https://img.shields.io/badge/ComfyUI-Pinned-2E3440)](https://github.com/Comfy-Org/ComfyUI)
+[![GPU](https://img.shields.io/badge/CUDA-Local-76B900?logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-zone)
+[![FFmpeg](https://img.shields.io/badge/FFmpeg-Assembly-007808?logo=ffmpeg)](https://ffmpeg.org/)
+[![Status](https://img.shields.io/badge/Status-Experimental-F2B36F)](docs/STATUS.md)
 
-[![Motion Lab](https://img.shields.io/badge/Hugging%20Face-Motion%20Lab-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/spaces/mmmbfr/MCV-Anime-Engine)
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb)
-[![Docs](https://img.shields.io/badge/Docs-Production%20guide-3C78AE?style=for-the-badge)](docs/PRODUCTION.md)
-
-[![Status](https://img.shields.io/badge/Status-Experimental-F2B36F?style=flat-square)](docs/STATUS.md)
-[![PyTorch](https://img.shields.io/badge/PyTorch-Local-EE4C2C?style=flat-square&logo=pytorch)](https://pytorch.org/)
-[![CUDA](https://img.shields.io/badge/CUDA-GPU-76B900?style=flat-square&logo=nvidia)](https://developer.nvidia.com/cuda-zone)
-[![FFmpeg](https://img.shields.io/badge/FFmpeg-CPU%20editor-007808?style=flat-square&logo=ffmpeg)](https://ffmpeg.org/)
-
-[Notebook library](notebooks/README.md) · [العربية](#-ابدأ-بالعربي) · [Current status](docs/STATUS.md) · [Contribute](CONTRIBUTING.md)
+[Quick start](#quick-start) · [العربية](#ابدأ-بالعربي) · [Agent integration](#agent-integration) · [Documentation](#documentation)
 
 </div>
 
 ---
 
-## ✦ NEW: MCV Studio • Agent-ready workbench
+## Studio at a glance
 
-[![Open Studio in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb)
+MCV is a reusable film-production toolkit for creators and AI agents. Bring **your own original or authorized story, characters, references and audio**. The engine has no built-in cast, screenplay or film asset dependency.
 
-**One reusable studio for any original or authorized film.** Editable project JSON for an agent or human, model menus, resource preflight, separate image/motion stages, verified review gates, CPU assembly and checkpoint recovery.
-
-[Studio guide](docs/STUDIO.md) · [Agent skill](skills/mcv-film-studio/SKILL.md) · [Agent instructions](AGENTS.md) · [Original sample project](examples/studio/project.json)
-
-No bundled planning LLM or paid API: the agent supplies the plan. Local model generation is experimental in this new interface; CPU paths are tested.
-
-## 🚀 Start here
-
-MCV is an experimental educational workflow for creating cinematic anime from approved original or licensed character references. It combines local inference and an optional hosted Space; no paid generation API is required by the code. GPU access is subject to each provider's availability and terms.
-
-| Stage | Launch | Purpose |
+| 🎭 Pre-production | 🎬 Production | 🎞️ Post-production |
 | :--- | :--- | :--- |
-| **01 · Design** | [NextReview ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextReview.ipynb) | Review four panels before creating character sheets. |
-| **02 · Storyboard** | [Boards ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Boards.ipynb) | Produce reference frames and preserve a checked board archive. |
-| **03 · Animate** | [HF Motion Lab ↗](https://huggingface.co/spaces/mmmbfr/MCV-Anime-Engine) | Wan 2.2 A14B · one approved image and motion prompt. Quota applies. |
-| **04 · Local alternative** | [NextApprovedMotion ↗](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextApprovedMotion.ipynb) | Experimental Wan 5B GGUF Q4/Q5 comparison, not equivalent to A14B. |
-| **05 · Review & assemble** | [Shotpack tool](docs/PRODUCTION.md) | Verify files, accept individual clips, track progress and assemble on CPU. |
+| Story and shot plan | Approved image to video | Exact frame-based editing |
+| Character turnarounds | Local or hosted model handoff | Optional aligned dialogue and SRT |
+| Reference and storyboard review | Resource-aware sequential stages | Verified checkpoint and export |
 
-> **GPU status:** the MCV Space initialized successfully, but its first generation was blocked by its ZeroGPU run quota. The [sponsored GPU application](https://huggingface.co/spaces/mmmbfr/MCV-Anime-Engine/discussions/1) is pending. No paid GPU enabled. View [verified milestones and remaining work](docs/STATUS.md).
+<img src="docs/artwork/workflow.svg" alt="Reference designs, storyboard review, animation, final assembly" width="100%">
 
-## 🎬 Production workflow
+*The visual artwork illustrates the workflow; it is not a model-quality benchmark.*
 
-<img src="docs/artwork/workflow.svg" alt="Design, storyboard review, image-to-video motion, dialogue and captions" width="100%">
+## Quick start
 
-1. Lock character sheets, clothing, palettes and identity references.
-2. Plan individual cameras, actions and exact frame boundaries; approve every board.
-3. Animate **one movement beat per shot** and inspect the result before accepting it.
-4. Checkpoint approved motion with cryptographic hashes; resume only missing shots.
-5. Assemble, synchronize dialogue and captions, and visually review the entire draft.
+1. **[Open Studio.ipynb](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb)** and choose a project name. Run first in safe preflight mode; no model download starts by default.
+2. Write or import the film plan in the **Agent workspace**. Select your image and video backend, seed, individual shot prompts and exact durations.
+3. Select **design**, review characters and locations, then approve. Select **boards**, review the composition and approve.
+4. Select **motion** to generate one test shot or prepare the external renderer handoff. Watch the clip and explicitly accept it.
+5. Repeat missing shots, assemble and download a checkpoint ZIP before disconnecting.
 
-Brand artwork is illustrative, not a model benchmark. No audio-conditioned lip sync, guaranteed character consistency, or completed film is claimed.
+> **Compute notice:** local GPU generation in the new Studio interface is experimental. Hugging Face availability is subject to provider quotas. No paid generation API, subscription purchase or automatic public upload is required. See [real verification status](docs/STATUS.md).
 
-## 🗂️ Project map
+## Model menu
 
-| Location | Contents |
-| :--- | :--- |
-| [notebooks/](notebooks/README.md) | All launch notebooks organized by stage and purpose. Original root paths preserved for compatibility. |
-| [deployments/huggingface/](deployments/huggingface/) | Source and runtime requirements for the live A14B Space, deployment constraints. |
-| [studio/](studio/) | Reusable film plan, stage router, model catalogue, pinned installation and generic ComfyUI adapter. |
-| [skills/](skills/) | Agent skill and workflow rules. |
-| [tools/](tools/) | Reusable CPU utilities: shot manifest, checkpoint and assembly. |
-| [examples/](examples/) | Portable shot manifest specification. |
-| [docs/](docs/) | [Production guide](docs/PRODUCTION.md), [legacy runtime](docs/ENGINE-REFERENCE.md), [next studio](docs/NEXT-STUDIO.md), [status](docs/STATUS.md). |
-| [tests/](tests/) | CPU regression tests and synthetic FFmpeg verification. |
-| [vendor/openfield/](vendor/openfield/) | Vendored lightweight element registry and its upstream license. |
-| Root notebooks & scripts | Existing local pipelines and stable entry points; no old notebook moved or removed. |
+| Backend | Purpose | Execution |
+| :--- | :--- | :--- |
+| FLUX.2 Klein 4B | Reference conditioning and storyboard art | Local GPU |
+| Import | Existing artwork and character sheets | CPU / supplied assets |
+| Wan 2.2 5B Q4 / Q5 | Image-to-video, one controlled motion beat | Local GPU |
+| Wan 2.2 A14B | Single-shot Motion Lab | Authorized Hugging Face access |
+| External | Import visually reviewed animated clips | Supplied video |
 
-## 🌙 ابدأ بالعربي
+Native motion resolution and frame rate vary by backend. Delivery scaling and 24 fps assembly are not native high-resolution generation. No audio-conditioned lip sync is claimed.
 
-<div dir="rtl">
+## Agent integration
 
-محرك MCV لإنتاج الأنمي ثنائي الأبعاد من مراجع ثابتة. ابدأ بتصميم الشخصيات، وراجع الكادرات قبل التحريك. استخدم [دفتر مراجعة الشخصيات](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextReview.ipynb)، وبعد الاعتماد افتح [محرك التحريك على Hugging Face](https://huggingface.co/spaces/mmmbfr/MCV-Anime-Engine).
+The agent prepares a **declarative project manifest**, not arbitrary executable code. It can choose models, define cast and locations, construct individual prompts and frame boundaries, call the supported stage tools, and save the results.
 
-**ما تشغّلش الفيلم كله مرة واحدة.** حرّك لقطة واحدة وراجع الوجه والحركة، واحفظها قبل اللي بعدها. [دليل الإنتاج وحفظ التقدم](docs/PRODUCTION.md) فيه أوامر فحص الكادرات وتجميع اللقطات من غير GPU. دفتر Colab القديم موجود ضمن [مكتبة الدفاتر](notebooks/README.md). توفر GPU المجاني مش مضمون، وطلب المنحة لسه تحت المراجعة.
+- [AGENTS.md](AGENTS.md): project-wide agent rules
+- [SKILL.md](skills/mcv-film-studio/SKILL.md): portable production skill
+- [Agent tool contract](studio/agent_tools.json): supported CLI actions and approvals
+- [Project schema](examples/studio/project.schema.json) and [sample](examples/studio/project.json): original, replaceable project data
 
-</div>
+The Studio provides an editable JSON slot and a callable command interface. It does **not** bundle or silently invoke an autonomous planning LLM. Install new providers only through reviewed adapters.
 
-## 🧪 Local CPU checks
+<details>
+<summary><b>Local CLI and test commands</b></summary>
 
-Install FFmpeg/FFprobe and Python, then:
+Install Python and FFmpeg/FFprobe, then:
 
 ```bash
-git clone --depth 1 --single-branch https://github.com/hasstysupport-cpu/MCV-Anime-Engine.git
+git clone --depth 1 --single-branch --branch main https://github.com/hasstysupport-cpu/MCV-Anime-Engine.git
 cd MCV-Anime-Engine
 python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
+python -m studio.cli --project examples/studio preflight
 ```
 
-CPU tests prove software behavior, not generated anime quality or GPU stability. For installation, model downloads, low-RAM recovery and original local CLI see the [engine reference](docs/ENGINE-REFERENCE.md).
+Generation needs an explicitly authorized compatible GPU. Follow the [runtime installation and workflow](docs/STUDIO.md).
 
-## ⚙️ Stack & acknowledgments
+</details>
 
-- [Wan2.2](https://github.com/Wan-Video/Wan2.2) · [A14B weights](https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers) · [Lightning adapter](https://huggingface.co/Kijai/WanVideo_comfy)
-- [FLUX.2 Klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) · [Animagine XL 4.0](https://huggingface.co/cagliostrolab/animagine-xl-4.0)
-- [IP-Adapter](https://github.com/tencent-ailab/IP-Adapter) · [OpenField element registry attribution](vendor/openfield/UPSTREAM.md)
-- [LTX-Video](https://github.com/Lightricks/LTX-Video) · [ComfyUI](https://github.com/comfyanonymous/ComfyUI) · [Diffusers](https://github.com/huggingface/diffusers)
-- [FFmpeg](https://ffmpeg.org/) · generation-independent assembly and verification
+## ابدأ بالعربي
 
-Model, vendor and data licenses are separate; check all relevant rights before distributing footage. The legacy media branch is documented in the [runtime reference](docs/ENGINE-REFERENCE.md), and is not needed for the public Motion Lab.
+<div dir="rtl">
+
+**MCV Studio محرك عام لصناعة الأنمي، مش فيلم أو قصة محددة.** افتح [الدفتر](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb) واكتب فكرتك أو خلّي الـAgent يجهز الخطة. صمّم الشخصيات والأماكن، راجع الكادرات، وبعدها جرّب كل لقطة لوحدها. احفظ شغلك واستكمله من نفس النقطة.
+
+الشاشات بتعرض موارد الجهاز والمراحل المكتملة واللقطات المعتمدة فقط. لو مفيش GPU، تقدر تستورد الصور والفيديوهات وتعمل المونتاج على CPU. اقرأ [دليل الاستوديو](docs/STUDIO.md) و[تعليمات الـAgent](skills/mcv-film-studio/SKILL.md).
+
+</div>
+
+## Documentation
+
+| 📁 Resource | What's inside |
+| :--- | :--- |
+| [Studio guide](docs/STUDIO.md) | Installation, model choices and project lifecycle |
+| [Production guide](docs/PRODUCTION.md) | Camera/identity continuity, review and shot assembly |
+| [Model & runtime reference](docs/ENGINE-REFERENCE.md) | Sources, resource controls and troubleshooting |
+| [Notebooks](notebooks/README.md) | Supported general-purpose launchers |
+| [Hosted deployment](deployments/huggingface/README.md) | Motion Lab source and runtime constraints |
+| [Status](docs/STATUS.md) | Verification, limitations and roadmap |
+| [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) | Development, test and safety guidance |
+
+## Credits and model sources
+
+[FLUX.2 Klein](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) · [Wan2.2](https://github.com/Wan-Video/Wan2.2) · [ComfyUI](https://github.com/Comfy-Org/ComfyUI) · [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) · [Diffusers](https://github.com/huggingface/diffusers) · [FFmpeg](https://ffmpeg.org/) · [OpenField registry attribution](vendor/openfield/UPSTREAM.md)
+
+Models, vendor code and assets have independent licenses. This project does not confer rights to third-party media or model weights. Use original or appropriately licensed work.
 
 ---
 
 <div align="center">
-<img src="docs/artwork/logo.svg" alt="MCV Studio logo" width="80">
+<img src="docs/artwork/logo.svg" alt="MCV Studio logo" width="84">
 
-**MCV STUDIO** · Designed for creators. Built one shot at a time.
+**MCV STUDIO**<br>Designed for creators. Built one shot at a time.
 
-[Report a bug](https://github.com/hasstysupport-cpu/MCV-Anime-Engine/issues/new/choose) · [Roadmap](docs/STATUS.md) · [Security](SECURITY.md)
+[Report a bug](https://github.com/hasstysupport-cpu/MCV-Anime-Engine/issues/new/choose) · [Roadmap](docs/STATUS.md)
 </div>

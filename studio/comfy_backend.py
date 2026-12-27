@@ -1,18 +1,14 @@
-"""Generic ComfyUI adapter extracted from the existing MCV pilot.
+"""Generic ComfyUI adapter for arbitrary project plans.
 No story or project assets are imported. Uses the existing pinned weight registry.
 """
 import hashlib, json, math, os, shutil, subprocess, time, uuid
 from pathlib import Path
 import requests
 from PIL import Image, ImageOps, ImageDraw
-import studio_next as s
+from studio import model_store as s
 REV = "studio-r1"
 COMFY_REV = "42fcf290e59d10fc02f0ffeda9a2be8232402b88"
 GGUF_REV = "6ea2651e7df66d7585f6ffee804b20e92fb38b8a"
-s.MODELS["flux_native"] = ("Comfy-Org/flux2-klein-4B","5b3abca5c0dc1ecd4eaf3340868d09063fc1c965","split_files/diffusion_models/flux-2-klein-4b.safetensors",7751105712,"ec3d4e733a771f61c052fb4856c48b336c55eaf2c65487c2a1faeb9bbda7a343")
-s.GROUPS["quick_design"] = ("flux_native","qwen","fluxvae")
-for key in ("wan4","wan5"):
-    s.GROUPS["quick_"+key] = (key,"t5","wanvae")
 def event(t): print("MCV_STATUS",t,flush=True)
 
 def sha(p): return s.sha(p)
@@ -50,7 +46,7 @@ def sheet(paths,dest,cols=3,thumb=(256,352)):
     dest.parent.mkdir(parents=True,exist_ok=True);canvas.save(dest,quality=92)
 
 def setup_models(work,comfy,phase,key):
-    group="quick_design" if phase!="motion" else "quick_"+key
+    group="design" if phase!="motion" else key
     work.mkdir(parents=True,exist_ok=True)
     missing=0
     for k in s.GROUPS[group]:
@@ -162,7 +158,7 @@ def flux_graph(prompt,refs,size,seed):
         pos=n("ReferenceLatent",conditioning=pos,latent=latent)
     latent=n("EmptyFlux2LatentImage",width=size[0],height=size[1],batch_size=1)
     result=n("KSampler",model=model,seed=seed,steps=4,cfg=1.,sampler_name="euler",scheduler="simple",positive=pos,negative=neg,latent_image=latent,denoise=1.)
-    n("SaveImage",images=n("VAEDecode",samples=result,vae=vae),filename_prefix="mcv_quick/"+uuid.uuid4().hex)
+    n("SaveImage",images=n("VAEDecode",samples=result,vae=vae),filename_prefix="mcv_studio/"+uuid.uuid4().hex)
     return g
 
 def wan_graph(prompt,ref,count,seed,key,negative="",steps=20):
@@ -174,7 +170,7 @@ def wan_graph(prompt,ref,count,seed,key,negative="",steps=20):
     neg=n("CLIPTextEncode",clip=clip,text=negative)
     latent=n("Wan22ImageToVideoLatent",vae=vae,width=576,height=320,length=count,batch_size=1,start_image=n("LoadImage",image=ref))
     result=n("KSampler",model=model,seed=seed,steps=steps,cfg=6.,sampler_name="euler",scheduler="simple",positive=pos,negative=neg,latent_image=latent,denoise=1.)
-    n("SaveImage",images=n("VAEDecodeTiled",samples=result,vae=vae,tile_size=256,overlap=64,temporal_size=16,temporal_overlap=4),filename_prefix="mcv_quick/"+uuid.uuid4().hex)
+    n("SaveImage",images=n("VAEDecodeTiled",samples=result,vae=vae,tile_size=256,overlap=64,temporal_size=16,temporal_overlap=4),filename_prefix="mcv_studio/"+uuid.uuid4().hex)
     return g
 
 def render_image(server,dst,prompt,refs,size,seed):

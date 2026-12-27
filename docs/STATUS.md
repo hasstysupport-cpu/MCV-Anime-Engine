@@ -1,21 +1,25 @@
-# Status · 27 December 2026
+# Verification and roadmap
 
-| Area | Evidence / state |
-|---|---|
-| Local T4 | Earlier Wan 5B GPU inference completed a 146-frame clip. The user rejected the visual quality; do not recommend it as the final film. |
-| Storyboard workflow | New 28-shot opening storyboard reviewed; 2,215 delivery frames (92.292 s at 24 fps). Private/user-controlled production assets are not part of the hosted demo source. |
-| Upstream Wan A14B demo | First three new shots were generated and reviewed (~8.5 s). The user liked this motion; 25 shots still need animation. |
-| MCV Hugging Face Space | Engine initialization and tensor packing verified. First render request blocked by ZeroGPU quota; no successful output from this Space yet. |
-| Sponsorship | [Request #1](https://huggingface.co/spaces/mmmbfr/MCV-Anime-Engine/discussions/1) submitted; pending decision. No paid GPU enabled. |
-| CPU workflow | Shot manifest, clip approval/checkpoint and assembly tools are separate from GPU inference. See the test suite; synthetic CPU test clips are not anime renders. |
-| Full film | Not finished or validated. |
+## What's available
 
-## Next milestones
+| Component | State |
+| :--- | :--- |
+| General Studio plan and model catalogue | Implemented |
+| Asset import and reference/board review gates | CPU tested |
+| Per-shot checkpoints, integrity checks, assembly and restoration | CPU tested, including real FFmpeg encoding/decoding |
+| Agent contract and notebook interface | Notebook Python cells compile; real Colab UI and new GPU end-to-end execution not yet verified |
+| Local FLUX and Wan 5B adapters | Pinned, experimental; require an authorized GPU pilot |
+| Hosted Motion Lab | Runtime initialization verified; GPU generation blocked by provider quota |
+| GPU sponsorship | [Application pending](https://huggingface.co/spaces/mmmbfr/MCV-Anime-Engine/discussions/1). No dedicated paid hardware enabled. |
 
-1. Confirm legal, compatible GPU access; validate one shot with the actual awarded hardware and report time, memory and native output.
-2. Approve remaining motion **shot by shot** with locked identities, camera directions and reviewed storyboard. Save each clip before starting another.
-3. Assemble the opening with exact audio and captions. Review the entire 92-second result before extending to more scenes.
-4. Test upscaling and interpolation independently, reject visible distortions, and record comparable benchmarks.
-5. Publish original or appropriately licensed educational examples, clear contributions and model-source attribution; preserve earlier notebooks and pinned run history.
+This repository is a toolkit, not a completed film or benchmark dataset. No story is embedded in the public production workflow.
 
-No free-tier capacity, grants, GPU speed, commercial deployment or feature readiness is guaranteed.
+## Roadmap
+
+1. Run actual one-shot tests on each supported GPU profile; record model revision, memory, time and sample quality.
+2. Compare image identity consistency and motion models on an original or authorized reference, with fixed seeds and conditions.
+3. Test optional interpolation/upscaling independently, never across a cut.
+4. Improve long-project orchestration, optional approved post-processing, and reproducible original example scenes.
+5. Review captions, dialogue synchronization and visual continuity before publication.
+
+Provider quotas, GPU grants and future hardware performance are not guaranteed. Report measured facts, not estimated results as completed work.

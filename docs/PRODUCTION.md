@@ -38,7 +38,7 @@ Run `status` again; it prints the approved IDs, remaining IDs, total and next sh
 python tools/shotpack.py --pack /path/to/extracted-pack --clips /path/to/checkpoints assemble outputs/sequence.mp4
 ```
 
-The new tool creates a **silent** cut-accurate sequence, verifies the total decoded frame count, and refuses missing/unverified clips. To add exact dialogue and captions, use the existing [film runtime guide](ENGINE-REFERENCE.md) or an editor with your reviewed timeline. Do not generate fictional speech to fill gaps or claim audio-conditioned lip sync. Test any interpolation or upscaler on a single shot first; never interpolate across cuts. Check captions against the actual waveform and keep the rights of every audio/visual asset documented.
+The new tool creates a **silent** cut-accurate sequence, verifies the total decoded frame count, and refuses missing/unverified clips. To add exact dialogue and captions, use the [Studio workflow](STUDIO.md) with aligned source files or an editor with your reviewed timeline. Do not generate fictional speech to fill gaps or claim audio-conditioned lip sync. Test any interpolation or upscaler on a single shot first; never interpolate across cuts. Check captions against the actual waveform and keep the rights of every audio/visual asset documented.
 
 ## 4. Recovery and QA
 
