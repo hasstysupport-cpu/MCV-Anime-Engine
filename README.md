@@ -41,6 +41,8 @@ MCV is a reusable film-production toolkit for creators and AI agents. Bring **yo
 
 **The Last Lantern** — one original shot, 2.5 seconds, 60 frames, 24 fps, a synthetic dialogue test line and visible timed captions. The included character, room and board references are original generated art. The lighting is procedurally animated on CPU; this is an import/assembly proof, not a neural motion or lip-sync claim.
 
+[![Open CPU starter in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Starter.ipynb)
+
 [▶ Play/download MP4](https://raw.githubusercontent.com/hasstysupport-cpu/MCV-Anime-Engine/main/examples/last-lantern/preview.mp4) · [Starter guide](examples/last-lantern/README.md)
 
 ## Quick start

@@ -4,6 +4,7 @@ The main branch contains only general-purpose notebooks. No production-specific 
 
 | Notebook | Purpose |
 | :--- | :--- |
+| [Starter.ipynb](../Starter.ipynb) | Original, pinned CPU demo with visible captions, dialogue and recoverable checkpoint; no model weights. [Launch Colab](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Starter.ipynb) |
 | [Studio.ipynb](../Studio.ipynb) | Primary film-production workbench. Agent project, model menus, review, animation, assembly, checkpoints. [Launch Colab](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb) |
 | [Colab.ipynb](../Colab.ipynb) | Optional independent LTX text-to-video smoke test. [Launch Colab](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Colab.ipynb) |
 
