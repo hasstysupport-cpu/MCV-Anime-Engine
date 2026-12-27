@@ -47,3 +47,7 @@ The new tool creates a **silent** cut-accurate sequence, verifies the total deco
 - Protobuf/CLIP errors: retain full logs and interpreter/package versions; use isolated versioned runtime and verify imports before generating. Never blindly downgrade core packages in the notebook host.
 - Keep original boards, shot manifests, accepted clip hashes, audio/captions, and export metadata together in your own permitted storage.
 - Before publication, check rights, full playback, subtitle alignment, volume levels, exact duration, and shot continuity.
+
+## Phone-friendly share version
+
+After assembling a verified captioned master, run `python -m studio.cli --project projects/my-film share`. This adds the aligned SRT visibly to every intended frame of a separate `exports/share.mp4`; the master keeps its selectable caption track. Use FFmpeg with libass and an appropriate font, and review the decoded captioned frames and audio.

@@ -7,6 +7,7 @@
 | Local MCP server | Actual stdio discovery and tool calls tested; local only. |
 | Style library and screenplay export | 12 original named directions, local export tested. |
 | Optional local Qwen planner and SDXL/Animagine backends | Installed-code/preflight design; actual weight download and inference not verified. |
+| Original CPU starter | End-to-end import, 60-frame audio/caption assembly, burned-caption share copy and fresh-folder checkpoint restore verified. No GPU neural animation claimed. |
 | General Studio plan and model catalogue | Implemented |
 | Asset import and reference/board review gates | CPU tested |
 | Per-shot checkpoints, integrity checks, assembly and restoration | CPU tested, including real FFmpeg encoding/decoding |

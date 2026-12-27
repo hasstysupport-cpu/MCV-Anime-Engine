@@ -1,6 +1,6 @@
 # Connect an AI Agent · Model Context Protocol
 
-MCV provides a **real local stdio MCP server**, built with the [official Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk). It exposes style and model discovery, project authoring, resource preflight, pinned-runtime installation, optional local screenplay drafting, boards, animation, human approval, verified exports and checkpoint recovery. This is a local agent integration, not a public unprotected GPU endpoint.
+MCV provides a **real local stdio MCP server**, built with the [official Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk). It exposes style and model discovery, project authoring, resource preflight, pinned-runtime installation, optional local screenplay drafting, boards, animation, human approval, verified exports, burned-caption phone preview and checkpoint recovery. This is a local agent integration, not a public unprotected GPU endpoint.
 
 ## Install
 

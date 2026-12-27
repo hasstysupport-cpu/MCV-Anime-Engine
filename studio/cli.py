@@ -230,7 +230,7 @@ def main(argv=None):
     parser.add_argument("--comfy",type=Path,default=Path("/content/mcv-studio-runtime/ComfyUI"))
     parser.add_argument("--cache",type=Path,default=Path("/content/mcv-studio-runtime"))
     sub=parser.add_subparsers(dest="action",required=True)
-    for name in ("catalog","styles","preflight","screenplay","design","boards","status","assemble","checkpoint"):sub.add_parser(name)
+    for name in ("catalog","styles","preflight","screenplay","design","boards","status","assemble","share","checkpoint"):sub.add_parser(name)
     a=sub.add_parser("draft-story")
     a.add_argument("--brief-file",type=Path,required=True)
     a.add_argument("--style",default="cel-classic")
@@ -275,6 +275,9 @@ def main(argv=None):
                 print(stage,state)
             if (root/"shot_manifest.json").is_file():shotpack.status(root,root/"approved")
         elif args.action=="assemble":assemble(root,config)
+        elif args.action=="share":
+            from studio.share_preview import burn
+            burn(root,config)
         else:checkpoint(root)
     except (OSError,ValueError,KeyError,TypeError,IndexError,RuntimeError,subprocess.CalledProcessError) as e:
         parser.exit(1,f"MCV: {e}\n")

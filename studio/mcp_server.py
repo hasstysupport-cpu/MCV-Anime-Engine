@@ -128,7 +128,7 @@ def draft_story(project:str,brief:str,style_id:str="cel-classic",max_shots:int=4
 @mcp.tool()
 def run_stage(project:str,stage:str,shot_limit:int=1) -> dict:
     """Run fixed stages. Local GPU calls require host authorization. Never implicitly approve or upload."""
-    if stage not in ("screenplay","design","boards","motion","status","assemble","checkpoint"):raise ValueError("Unsupported stage")
+    if stage not in ("screenplay","design","boards","motion","status","assemble","share","checkpoint"):raise ValueError("Unsupported stage")
     if type(shot_limit) is not int or not 1<=shot_limit<=100:raise ValueError("Invalid shot limit")
     root=project_root(project);plan=p.load(root)
     local=((stage=="design" and p.CATALOG[plan["image_model"]]["local"] and any(not x.get("reference") for group in ("characters","locations") for x in plan[group])) or

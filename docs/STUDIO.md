@@ -40,6 +40,8 @@ python -m studio.cli --project projects/my-film motion --limit 1
 python -m studio.cli --project projects/my-film accept S001 path/to/approved.mp4
 python -m studio.cli --project projects/my-film status
 python -m studio.cli --project projects/my-film assemble
+# optional, if the project contains an aligned SRT:
+python -m studio.cli --project projects/my-film share
 python -m studio.cli --project projects/my-film checkpoint
 ```
 

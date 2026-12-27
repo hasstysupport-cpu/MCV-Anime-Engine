@@ -21,3 +21,6 @@ approved/
 models_next/
 .mcv-runtime/
 projects/
+
+# Small original, verified public starter preview only
+!examples/last-lantern/preview.mp4

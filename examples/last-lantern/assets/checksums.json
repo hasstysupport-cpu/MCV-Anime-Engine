@@ -1,0 +1,10 @@
+{
+  "canonical_sha256": "2073bc88fd85e9e6a8e2f5e513ce89be67f397c27574c15e81e22a08ec5f4bb6",
+  "assets": {
+    "S001.jpg": "62bfb91c1ffc0c5f90215b1512979c381524594f4cc87a20d39874e1c757d139",
+    "captions.srt": "fb261a582440c773462003d487943d25996b70304131c0e912b9f8d342595a68",
+    "dialogue.wav": "bbb13f7df1db758d0b2cb7fb4afdb33750f0513e5538ab868f6df3f62e7d3fca",
+    "keeper.jpg": "e484ab341eb8c43d285981acb1f8ab0c0ca6bf21b710754489389f67edf4ac9a",
+    "lighthouse.jpg": "62b49c262a93eda36be83e0595941ba907eeafae8ac3b0d9a9a0cd081625214f"
+  }
+}

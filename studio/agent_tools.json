@@ -131,6 +131,14 @@
       "result": "Local checkpoint ZIP; not public."
     },
     {
+      "name": "share",
+      "args": [
+        "share"
+      ],
+      "approval": "Verified current master and aligned captions",
+      "result": "Burned-caption MP4, retaining master separately"
+    },
+    {
       "name": "restore",
       "args": [
         "restore",
