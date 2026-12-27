@@ -2,6 +2,10 @@
 
 Choose one workflow rather than running every notebook. The notebooks intentionally remain at the repository root: existing Colab bookmarks, pinned revisions, imports and automated download URLs continue to work.
 
+## ⭐ General-purpose film studio
+
+[Studio.ipynb](../Studio.ipynb) — agent-ready project plan, model choices, review gates, generation, checkpoints and CPU assembly. [Open Colab](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb).
+
 ## Character & board design
 | Entry | Purpose |
 |---|---|

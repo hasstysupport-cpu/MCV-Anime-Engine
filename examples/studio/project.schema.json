@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MCV generic project version 1",
+  "type": "object",
+  "required": ["schema_version","title","style","fps","image_model","motion_model","characters","locations","shots"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "title": {"type":"string","minLength":1},
+    "style": {"type":"string","minLength":1},
+    "fps": {"const":24},
+    "image_model": {"enum":["flux-klein","import"]},
+    "motion_model": {"enum":["wan4","wan5","hf-a14b","external"]},
+    "motion_steps": {"type":"integer","minimum":4,"maximum":40},
+    "character_views": {"enum":["basic","full"]},
+    "characters": {"type":"array","items":{"$ref":"#/$defs/asset"}},
+    "locations": {"type":"array","items":{"$ref":"#/$defs/asset"}},
+    "shots": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/shot"}},
+    "post": {"type":"object","properties":{"audio":{"type":["string","null"]},"captions":{"type":["string","null"]}}}
+  },
+  "$defs": {
+    "id": {"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_-]{0,63}$"},
+    "asset": {"type":"object","required":["id","description"],"properties":{"id":{"$ref":"#/$defs/id"},"description":{"type":"string","minLength":1},"reference":{"type":"string","minLength":1}}},
+    "shot": {"type":"object","required":["id","frames","seed","characters","board_prompt","motion_prompt"],"properties":{
+      "id":{"$ref":"#/$defs/id"},"frames":{"type":"integer","minimum":12,"maximum":96},"seed":{"type":"integer","minimum":0,"maximum":2147483647},
+      "characters":{"type":"array","items":{"$ref":"#/$defs/id"}},"location":{"type":["string","null"]},
+      "board_prompt":{"type":"string","minLength":1},"motion_prompt":{"type":"string","minLength":1},"negative_prompt":{"type":"string"},
+      "reference":{"type":"string","minLength":1}
+    }}
+  }
+}

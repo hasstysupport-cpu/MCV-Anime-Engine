@@ -1,0 +1,20 @@
+{
+  "name":"MCV Studio agent tool contract",
+  "version":1,
+  "transport":"local CLI; no network agent API",
+  "argv_prefix":["python","-m","studio.cli","--project","<authorized project directory>"],
+  "tools":[
+    {"name":"model_catalog","args":["catalog"],"approval":"none","result":"Supported model IDs, approximate resource targets and mode."},
+    {"name":"preflight","args":["preflight"],"approval":"none","result":"Real resources, project duration and selected model profiles."},
+    {"name":"design","args":["design"],"approval":"Only authorized local GPU or existing imported assets.","result":"Character/place references and review sheets."},
+    {"name":"approve_design","args":["approve","design"],"approval":"Explicit visual review approval.","result":"Hash-bound approval."},
+    {"name":"boards","args":["boards"],"approval":"Approved design and authorized compute.","result":"Per-shot boards, manifest and review sheets."},
+    {"name":"approve_boards","args":["approve","boards"],"approval":"Explicit visual review approval.","result":"Hash-bound approval."},
+    {"name":"motion","args":["motion","--limit","1"],"approval":"Authorized compatible compute; manual handoff if external.","result":"Native local draft or JSON handoff, never implicit upload."},
+    {"name":"accept_clip","args":["accept","<shot ID>","<video path>"],"approval":"Explicit visual approval of clip.","result":"Normalized verified clip+metadata."},
+    {"name":"status","args":["status"],"approval":"none","result":"Reviewed stages and missing shot IDs."},
+    {"name":"assemble","args":["assemble"],"approval":"All clips approved.","result":"Verified MP4 and optional aligned audio/SRT track."},
+    {"name":"checkpoint","args":["checkpoint"],"approval":"Local save only.","result":"Local checkpoint ZIP; not public."},
+    {"name":"restore","args":["restore","<ZIP path>"],"approval":"Authorized checkpoint and empty target directory.","result":"Validated restored project."}
+  ]
+}

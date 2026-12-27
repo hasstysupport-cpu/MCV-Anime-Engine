@@ -17,3 +17,7 @@ progress*/
 approved/
 .env.*
 !.env.example
+
+models_next/
+.mcv-runtime/
+projects/

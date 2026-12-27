@@ -7,7 +7,7 @@
 Design · Storyboard · Animate · Review · Assemble
 
 [![Motion Lab](https://img.shields.io/badge/Hugging%20Face-Motion%20Lab-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/spaces/mmmbfr/MCV-Anime-Engine)
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/NextReview.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb)
 [![Docs](https://img.shields.io/badge/Docs-Production%20guide-3C78AE?style=for-the-badge)](docs/PRODUCTION.md)
 
 [![Status](https://img.shields.io/badge/Status-Experimental-F2B36F?style=flat-square)](docs/STATUS.md)
@@ -20,6 +20,16 @@ Design · Storyboard · Animate · Review · Assemble
 </div>
 
 ---
+
+## ✦ NEW: MCV Studio • Agent-ready workbench
+
+[![Open Studio in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hasstysupport-cpu/MCV-Anime-Engine/blob/main/Studio.ipynb)
+
+**One reusable studio for any original or authorized film.** Editable project JSON for an agent or human, model menus, resource preflight, separate image/motion stages, verified review gates, CPU assembly and checkpoint recovery.
+
+[Studio guide](docs/STUDIO.md) · [Agent skill](skills/mcv-film-studio/SKILL.md) · [Agent instructions](AGENTS.md) · [Original sample project](examples/studio/project.json)
+
+No bundled planning LLM or paid API: the agent supplies the plan. Local model generation is experimental in this new interface; CPU paths are tested.
 
 ## 🚀 Start here
 
@@ -53,6 +63,8 @@ Brand artwork is illustrative, not a model benchmark. No audio-conditioned lip s
 | :--- | :--- |
 | [notebooks/](notebooks/README.md) | All launch notebooks organized by stage and purpose. Original root paths preserved for compatibility. |
 | [deployments/huggingface/](deployments/huggingface/) | Source and runtime requirements for the live A14B Space, deployment constraints. |
+| [studio/](studio/) | Reusable film plan, stage router, model catalogue, pinned installation and generic ComfyUI adapter. |
+| [skills/](skills/) | Agent skill and workflow rules. |
 | [tools/](tools/) | Reusable CPU utilities: shot manifest, checkpoint and assembly. |
 | [examples/](examples/) | Portable shot manifest specification. |
 | [docs/](docs/) | [Production guide](docs/PRODUCTION.md), [legacy runtime](docs/ENGINE-REFERENCE.md), [next studio](docs/NEXT-STUDIO.md), [status](docs/STATUS.md). |
