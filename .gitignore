@@ -5,3 +5,15 @@ __pycache__/
 .venv/
 outputs/
 .ipynb_checkpoints/
+*.part
+*.safetensors
+*.gguf
+*.ckpt
+*.pth
+*.pt
+models/
+checkpoints/
+progress*/
+approved/
+.env.*
+!.env.example

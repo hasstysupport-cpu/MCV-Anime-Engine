@@ -1,0 +1,12 @@
+# Contributing to MCV Anime Engine
+
+- Explain the problem and identify the notebook revision before changing it.
+- Keep notebook root paths stable; add new helpers in `tools/`, hosted runtime source in `deployments/`, guides in `docs/` and tests in `tests/`.
+- Use original or authorized sample assets. Do not commit model weights, private recordings, private prompts, secrets or generated media without permission. Review upstream licenses separately; this project does not claim to grant licenses to third-party assets or weights.
+- CPU preflight (Python, FFmpeg/FFprobe, and Node.js for registry tests):
+  ```bash
+  python -m pip install -r requirements-test.txt
+  python -m unittest discover -s tests -v
+  ```
+- For GPU changes, report actual GPU, VRAM and RAM, disk space, model revision, seed, precision, native frames/FPS, elapsed time, and errors. Do not claim GPU validation based on CPU tests.
+- Use a small pilot before full episodes. Save intermediate outputs and test recovery. Never add code to evade provider quotas or verification.
