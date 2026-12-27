@@ -4,6 +4,9 @@
 
 | Component | State |
 | :--- | :--- |
+| Local MCP server | Actual stdio discovery and tool calls tested; local only. |
+| Style library and screenplay export | 12 original named directions, local export tested. |
+| Optional local Qwen planner and SDXL/Animagine backends | Installed-code/preflight design; actual weight download and inference not verified. |
 | General Studio plan and model catalogue | Implemented |
 | Asset import and reference/board review gates | CPU tested |
 | Per-shot checkpoints, integrity checks, assembly and restoration | CPU tested, including real FFmpeg encoding/decoding |

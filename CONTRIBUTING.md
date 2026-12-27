@@ -2,7 +2,7 @@
 
 - Explain the problem and identify the notebook revision before changing it.
 - Keep public generic notebook root paths stable; keep story data and production-specific code out of main; add new helpers in `tools/`, hosted runtime source in `deployments/`, guides in `docs/` and tests in `tests/`.
-- Use original or authorized sample assets. Do not commit model weights, private recordings, private prompts, secrets or generated media without permission. Review upstream licenses separately; this project does not claim to grant licenses to third-party assets or weights.
+- Use original or authorized sample assets. Do not commit model weights, private recordings, private prompts, secrets or generated media without permission. Read [MIT](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). Review upstream licenses separately; this project does not claim to grant licenses to third-party assets or weights.
 - CPU preflight (Python, FFmpeg/FFprobe, and optional Node.js for the standalone registry):
   ```bash
   python -m pip install -r requirements-test.txt

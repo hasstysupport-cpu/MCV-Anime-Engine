@@ -9,17 +9,27 @@ import tempfile
 from pathlib import Path
 
 from studio import project as p
+from studio.styles import effective_style
 from tools import shotpack
+
+
+def image_engine(root,config,comfy,cache,local):
+    if not local:return None, contextlib.nullcontext()
+    model=config["image_model"]
+    p.required_gpu(cache,model)
+    if model=="flux-klein":
+        from studio import comfy_backend as b
+        b.setup_models(cache,comfy,"design","wan4")
+        return b,b.Server(comfy,root)
+    from studio.sdxl_backend import ImageWorker
+    return ImageWorker(model,cache,config),contextlib.nullcontext()
 
 
 def run_design(root,config,comfy,cache):
     local=any(not row.get("reference") for group in ("characters","locations") for row in config[group])
-    if local:
-        p.required_gpu(cache,config["image_model"])
-        from studio import comfy_backend as b
-        b.setup_models(cache,comfy,"design","wan4")
+    b,context=image_engine(root,config,comfy,cache,local)
     paths=p.output_paths(root,config,"design")
-    with (b.Server(comfy,root) if local else contextlib.nullcontext()) as server:
+    with context as server:
         done=0
         for group in ("characters","locations"):
             for i,row in enumerate(config[group]):
@@ -29,7 +39,7 @@ def run_design(root,config,comfy,cache):
                 if row.get("reference"):
                     p.atomic_copy_image(p.asset_path(root,row["reference"]),front,size)
                 else:
-                    desc=config["style"]+". "+row["description"]
+                    desc=effective_style(config)+". "+row["description"]
                     b.render_image(server,front,desc+". "+(p.VIEWS["front"] if group=="characters" else "Empty establishing shot, no characters"),[],size,2000+i)
                 done+=1;p.progress(done,len(paths),row["id"])
                 if group=="characters" and not row.get("reference"):
@@ -62,14 +72,11 @@ def review_sheet(root,paths,stage):
 def boards(root,config,comfy,cache):
     p.require_approval(root,config,"design")
     local=any(not s.get("reference") for s in config["shots"])
-    if local:
-        p.required_gpu(cache,config["image_model"])
-        from studio import comfy_backend as b
-        b.setup_models(cache,comfy,"design","wan4")
+    b,context=image_engine(root,config,comfy,cache,local)
     root.joinpath("boards").mkdir(exist_ok=True)
     cast={x["id"]:x for x in config["characters"]}
     places={x["id"]:x for x in config["locations"]}
-    with (b.Server(comfy,root) if local else contextlib.nullcontext()) as server:
+    with context as server:
         for i,row in enumerate(config["shots"]):
             dest=root/"boards"/(row["id"]+".png")
             print("MCV_STATUS Board "+row["id"],flush=True)
@@ -80,10 +87,12 @@ def boards(root,config,comfy,cache):
                 descriptions=[cast[x]["description"] for x in row["characters"]]
                 if row.get("location"):
                     descriptions.append(places[row["location"]]["description"])
-                    refs.append(p.asset_target(root,places[row["location"]],"locations"))
-                if len(refs)>2:
-                    raise ValueError("More than two reference elements: supply a composed board or split this shot")
-                prompt=config["style"]+". "+". ".join(descriptions)+". "+row["board_prompt"]+". Preserve provided identities and costumes. Single composed frame."
+                    if config["image_model"]=="flux-klein" or not refs:
+                        refs.append(p.asset_target(root,places[row["location"]],"locations"))
+                maximum=2 if config["image_model"]=="flux-klein" else 1
+                if len(refs)>maximum:
+                    raise ValueError(f"Selected model supports {maximum} reference(s); supply a composed board or split this shot")
+                prompt=effective_style(config)+". "+". ".join(descriptions)+". "+row["board_prompt"]+". Preserve provided identities and costumes. Single composed frame."
                 b.render_image(server,dest,prompt,refs,(768,432),row["seed"])
             p.progress(i+1,len(config["shots"]),row["id"])
     p.make_manifest(root,config)
@@ -199,11 +208,11 @@ def checkpoint(root):
     # Only local project files; never copy model weights or secret files to an upload.
     import zipfile
     dest=root/"checkpoint.zip";tmp=root/"checkpoint.part"
-    groups=("references","boards","review","state","drafts","approved","exports")
+    groups=("references","boards","review","state","drafts","approved","exports","preproduction")
     with zipfile.ZipFile(tmp,"w",zipfile.ZIP_STORED) as z:
         files=[root/"project.json",root/"shot_manifest.json",root/"motion_handoff.json"]
         for group in groups:
-            files.extend(x for x in (root/group).rglob("*") if x.is_file() and not x.is_symlink() and x.suffix in (".png",".jpg",".json",".mp4"))
+            files.extend(x for x in (root/group).rglob("*") if x.is_file() and not x.is_symlink() and x.suffix in (".png",".jpg",".json",".mp4",".md",".csv",".txt"))
         files.extend(p.asset_path(root,row["reference"]) for group in ("characters","locations","shots") for row in p.load(root)[group] if row.get("reference"))
         for k in ("audio","captions"):
             path=p.load(root).get("post",{}).get(k)
@@ -221,7 +230,14 @@ def main(argv=None):
     parser.add_argument("--comfy",type=Path,default=Path("/content/mcv-studio-runtime/ComfyUI"))
     parser.add_argument("--cache",type=Path,default=Path("/content/mcv-studio-runtime"))
     sub=parser.add_subparsers(dest="action",required=True)
-    for name in ("catalog","preflight","design","boards","status","assemble","checkpoint"):sub.add_parser(name)
+    for name in ("catalog","styles","preflight","screenplay","design","boards","status","assemble","checkpoint"):sub.add_parser(name)
+    a=sub.add_parser("draft-story")
+    a.add_argument("--brief-file",type=Path,required=True)
+    a.add_argument("--style",default="cel-classic")
+    a.add_argument("--limit",type=int,default=4)
+    a.add_argument("--device",choices=["cpu","gpu"],default="cpu")
+    a.add_argument("--image-model",default="flux-klein")
+    a.add_argument("--motion-model",default="wan4")
     a=sub.add_parser("approve");a.add_argument("stage",choices=["design","boards"])
     a=sub.add_parser("motion");a.add_argument("--limit",type=int,default=1)
     a=sub.add_parser("accept");a.add_argument("id");a.add_argument("video",type=Path)
@@ -229,10 +245,20 @@ def main(argv=None):
     args=parser.parse_args(argv);root=args.project.resolve()
     try:
         if args.action=="catalog":print(json.dumps(p.CATALOG,ensure_ascii=False,indent=2));return
+        if args.action=="styles":
+            from studio.styles import STYLES
+            print(json.dumps(STYLES,ensure_ascii=False,indent=2));return
+        if args.action=="draft-story":
+            from studio.planner import draft
+            draft(root,args.brief_file.read_text(),args.style,args.limit,args.device,args.image_model,args.motion_model,args.cache)
+            return
         if args.action=="restore":restore(root,args.archive);return
         config=p.load(root)
         if args.action=="preflight":
             print(json.dumps({"title":config["title"],"shots":len(config["shots"]),"seconds":sum(s["frames"] for s in config["shots"])/24,"resources":p.resource_report(root),"image":p.CATALOG[config["image_model"]],"motion":p.CATALOG[config["motion_model"]]},ensure_ascii=False,indent=2))
+        elif args.action=="screenplay":
+            from studio.screenplay import export
+            export(root,config)
         elif args.action=="design":run_design(root,config,args.comfy,args.cache)
         elif args.action=="boards":boards(root,config,args.comfy,args.cache)
         elif args.action=="approve":p.approve(root,config,args.stage)

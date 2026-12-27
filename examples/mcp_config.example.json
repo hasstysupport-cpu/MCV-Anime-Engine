@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "mcv-studio": {
+      "command": "/absolute/path/MCV-Anime-Engine/.venv-mcp/bin/python",
+      "args": ["-m", "studio.mcp_server"],
+      "cwd": "/absolute/path/MCV-Anime-Engine",
+      "env": {
+        "PYTHONPATH": "/absolute/path/MCV-Anime-Engine",
+        "MCV_PROJECTS_ROOT": "/absolute/path/authorized-film-projects",
+        "MCV_RUNTIME_ROOT": "/absolute/path/mcv-runtime",
+        "MCV_ALLOW_LOCAL_MODELS": "0",
+        "MCV_ALLOW_GPU": "0"
+      }
+    }
+  }
+}

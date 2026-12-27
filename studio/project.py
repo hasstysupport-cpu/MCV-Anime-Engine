@@ -7,10 +7,14 @@ import shutil
 import subprocess
 from pathlib import Path
 from tools import shotpack
+from studio.styles import STYLES
 
 ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
 CATALOG = {
+    "qwen-planner": {"role":"text","local":True,"disk_gib":5,"ram_free_gib":7,"note":"Optional Qwen2.5 1.5B local text pilot; CPU or authorized GPU; draft only."},
     "flux-klein": {"role": "image", "local": True, "disk_gib": 11, "vram_free_gib": 10, "ram_free_gib": 5, "note": "FLUX.2 Klein 4B native + GGUF text; 4 steps; reference images supported; experimental."},
+    "animagine-xl": {"role":"image","local":True,"disk_gib":15,"vram_free_gib":10,"ram_free_gib":6,"references":1,"note":"Animagine XL 4.0 anime-specialized SDXL; experimental single-reference IP-Adapter."},
+    "sdxl-base": {"role":"image","local":True,"disk_gib":12,"vram_free_gib":10,"ram_free_gib":6,"references":1,"note":"SDXL base general illustration and stylization; experimental single-reference IP-Adapter."},
     "import": {"role": "image", "local": False, "note": "User/agent supplies PNG/JPEG reference and boards; no model download."},
     "wan4": {"role": "video", "local": True, "disk_gib": 9, "vram_free_gib": 10, "ram_free_gib": 5, "note": "Wan 2.2 5B Q4_K_M; 576x320, 16 fps native; earlier pilot ran on T4; review required."},
     "wan5": {"role": "video", "local": True, "disk_gib": 9, "vram_free_gib": 10, "ram_free_gib": 5, "note": "Wan 2.2 5B Q5_K_M; experimental, same-seed comparison."},
@@ -30,6 +34,8 @@ VIEWS = {
     "wonder": "head portrait, curious expression",
     "hands_open": "close up of open hand, correct finger anatomy and sleeve",
     "hands_grip": "close up of hand holding a neutral prop, correct finger anatomy",
+    "hands_point": "close up of one pointing hand, accurate fingers and wrist",
+    "hands_book": "close up of both hands holding an open book, coherent anatomy and sleeves",
 }
 NEGATIVE = "warped anatomy, unwanted camera cuts, new characters, face drift, morphing, temporal flicker, text, watermark"
 
@@ -68,7 +74,12 @@ def validate(data, root):
         raise ValueError("Use schema_version 1 and delivery fps 24")
     string(data.get("title"), "title")
     string(data.get("style"), "style")
-    if data.get("image_model") not in ("flux-klein", "import") or data.get("motion_model") not in ("wan4", "wan5", "hf-a14b", "external"):
+    if data.get("style_id","custom") not in {"custom",*STYLES}:
+        raise ValueError("Unknown style preset")
+    steps=data.get("image_steps",28)
+    if type(steps) is not int or not 4<=steps<=50:raise ValueError("image_steps must be 4..50")
+    if "image_negative_prompt" in data and not isinstance(data["image_negative_prompt"],str):raise ValueError("image_negative_prompt must be text")
+    if data.get("image_model") not in {k for k,v in CATALOG.items() if v["role"]=="image"} or data.get("motion_model") not in {k for k,v in CATALOG.items() if v["role"]=="video"}:
         raise ValueError("Choose model IDs from the catalogue")
     if data.get("character_views", "basic") not in ("basic", "full"):
         raise ValueError("character_views must be basic or full")
@@ -107,6 +118,12 @@ def validate(data, root):
             raise ValueError("Unknown shot location")
         string(shot["board_prompt"], "board prompt")
         string(shot["motion_prompt"], "motion prompt")
+        dialogue=shot.get("dialogue",[])
+        if not isinstance(dialogue,list):raise ValueError("dialogue must be a list")
+        for line in dialogue:
+            if line.get("speaker") not in cast|{"NARRATOR"}:raise ValueError("Unknown dialogue speaker")
+            string(line.get("text"),"dialogue text")
+            if "performance" in line and not isinstance(line["performance"],str):raise ValueError("Invalid performance direction")
         if "negative_prompt" in shot and not isinstance(shot["negative_prompt"], str):
             raise ValueError("negative_prompt must be text")
         if shot.get("reference"):
@@ -168,7 +185,7 @@ def output_paths(root,p,stage):
             for item in p[group]:
                 front=asset_target(root,item,group)
                 files.append(front)
-                if group=="characters" and not item.get("reference") and p["image_model"]=="flux-klein":
+                if group=="characters" and not item.get("reference") and CATALOG[p["image_model"]]["local"]:
                     views=list(VIEWS) if p.get("character_views")=="full" else list(VIEWS)[:4]
                     files.extend(front.parent/(v+".png") for v in views if v!="front")
         return files
@@ -184,7 +201,7 @@ def approved_signature(root,p,stage):
     for image in paths:
         with Image.open(image) as im: im.verify()
     # Scope review to visual inputs, not unrelated post-production settings.
-    spec={key:p.get(key) for key in ("style","image_model","character_views","characters","locations")}
+    spec={key:p.get(key) for key in ("style","style_id","image_model","image_steps","image_negative_prompt","character_views","characters","locations")}
     groups=("characters","locations")
     if stage=="boards":
         groups+=("shots",)

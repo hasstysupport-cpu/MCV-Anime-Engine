@@ -56,8 +56,45 @@ def install(root):
     print("Runtime ready:",py,comfy,flush=True)
     return py,comfy
 
+def install_sdxl(root):
+    root=root.resolve();root.mkdir(parents=True,exist_ok=True)
+    info=resource_report(root)
+    if not info["gpu"] or info.get("vram_free_gib",0)<10 or info.get("ram_free_gib",0)<6 or info["disk_free_gib"]<15:
+        raise RuntimeError("SDXL requires compatible authorized GPU, RAM and storage")
+    env=root/"venv-sdxl";py=env/"bin/python"
+    if not py.exists():run(sys.executable,"-m","venv","--system-site-packages","--without-pip",env)
+    pins=[]
+    for name in ("torch","torchvision","torchaudio"):
+        try:pins.append(name+"=="+importlib.metadata.version(name))
+        except importlib.metadata.PackageNotFoundError:pass
+    if not any(x.startswith("torch==") for x in pins):raise RuntimeError("Host CUDA torch missing")
+    constraints=root/"sdxl-constraints.txt";constraints.write_text("\n".join(pins)+"\n")
+    requirements=Path(__file__).resolve().parents[1]/"requirements-sdxl.txt"
+    smoke="import torch, diffusers, transformers, sentencepiece; from sentencepiece import sentencepiece_model_pb2; from diffusers import StableDiffusionXLPipeline; assert torch.cuda.is_available(); assert diffusers.__version__=='0.36.0' and transformers.__version__=='4.57.3'; print('SDXL imports and CUDA verified')"
+    import hashlib
+    stamp=root/"sdxl-ready.txt";signature=hashlib.sha256((requirements.read_text()+str(pins)).encode()).hexdigest()
+    if not stamp.exists() or stamp.read_text()!=signature or subprocess.run([str(py),"-c",smoke]).returncode:
+        run(sys.executable,"-m","pip","--python",py,"install","--prefer-binary","-c",constraints,"-r",requirements)
+        run(py,"-c",smoke);stamp.write_text(signature)
+
+def install_planner(root):
+    root=root.resolve();root.mkdir(parents=True,exist_ok=True)
+    info=resource_report(root)
+    if info.get("ram_free_gib",0)<7 or info["disk_free_gib"]<5:raise RuntimeError("Insufficient planner RAM/disk")
+    env=root/"venv-planner";py=env/"bin/python"
+    if not py.exists():run(sys.executable,"-m","venv","--system-site-packages","--without-pip",env)
+    pins=root/"planner-constraints.txt"
+    pins.write_text("torch=="+importlib.metadata.version("torch")+"\n")
+    requirements=Path(__file__).resolve().parents[1]/"requirements-planner.txt"
+    smoke="import torch, transformers; from transformers import AutoModelForCausalLM, AutoTokenizer; assert transformers.__version__=='4.57.3'; print('Planner imports verified')"
+    if subprocess.run([str(py),"-c",smoke]).returncode:
+        run(sys.executable,"-m","pip","--python",py,"install","--prefer-binary","-c",pins,"-r",requirements)
+        run(py,"-c",smoke)
+
 if __name__=="__main__":
     import argparse
-    p=argparse.ArgumentParser()
-    p.add_argument("root",type=Path)
-    install(p.parse_args().root)
+    parser=argparse.ArgumentParser()
+    parser.add_argument("root",type=Path)
+    parser.add_argument("--profile",choices=["comfy","sdxl","planner"],default="comfy")
+    args=parser.parse_args()
+    {"comfy":install,"sdxl":install_sdxl,"planner":install_planner}[args.profile](args.root)

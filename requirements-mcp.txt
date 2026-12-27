@@ -1,0 +1,3 @@
+# Official MCP Python SDK v1; compatible with the FastMCP adapter.
+mcp==1.26.0
+Pillow>=10

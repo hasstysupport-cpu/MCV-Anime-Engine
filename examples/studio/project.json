@@ -8,13 +8,44 @@
   "motion_steps": 20,
   "character_views": "basic",
   "characters": [
-    {"id": "keeper", "description": "Adult lighthouse keeper, curly dark hair, narrow brown eyes, navy coat, amber scarf and brown boots. Calm but tired."}
+    {
+      "id": "keeper",
+      "description": "Adult lighthouse keeper, curly dark hair, narrow brown eyes, navy coat, amber scarf and brown boots. Calm but tired."
+    }
   ],
   "locations": [
-    {"id": "lighthouse", "description": "Rocky isolated lighthouse above a moonlit ocean, blue stone interior, brass lantern, tall arched window."}
+    {
+      "id": "lighthouse",
+      "description": "Rocky isolated lighthouse above a moonlit ocean, blue stone interior, brass lantern, tall arched window."
+    }
   ],
   "shots": [
-    {"id": "S001", "frames": 60, "seed": 42, "characters": ["keeper"], "location": "lighthouse", "board_prompt": "Medium wide shot of keeper beside lantern looking toward the dark ocean, consistent coat and scarf, single 16:9 composition.", "motion_prompt": "The keeper takes a quiet breath, then turns his eyes toward the ocean while the amber lantern flickers. Locked camera, one continuous shot, preserve face, clothing and window structure.", "negative_prompt": "morphing, extra limbs, flicker, text, watermark, camera cuts"}
+    {
+      "id": "S001",
+      "frames": 60,
+      "seed": 42,
+      "characters": [
+        "keeper"
+      ],
+      "location": "lighthouse",
+      "board_prompt": "Medium wide shot of keeper beside lantern looking toward the dark ocean, consistent coat and scarf, single 16:9 composition.",
+      "motion_prompt": "The keeper takes a quiet breath, then turns his eyes toward the ocean while the amber lantern flickers. Locked camera, one continuous shot, preserve face, clothing and window structure.",
+      "negative_prompt": "morphing, extra limbs, flicker, text, watermark, camera cuts",
+      "scene": "INT. LIGHTHOUSE — NIGHT",
+      "action": "The keeper holds the lantern and watches the sea.",
+      "dialogue": [
+        {
+          "speaker": "keeper",
+          "text": "What was that light?",
+          "performance": "Quiet, surprised."
+        }
+      ]
+    }
   ],
-  "post": {"audio": null, "captions": null}
+  "post": {
+    "audio": null,
+    "captions": null
+  },
+  "style_id": "cel-classic",
+  "logline": "A keeper notices an unexpected signal across a moonlit ocean."
 }
