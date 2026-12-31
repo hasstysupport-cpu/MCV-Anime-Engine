@@ -1,0 +1,125 @@
+name: MCV Wan14B CPU compatibility test
+on:
+  push:
+    branches: [qa-wan14b-cpu-memory-20261231]
+    paths: ['.github/workflows/wan14b-cpu-memory-qa.yml']
+permissions: {}
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Validate available runner resources and run one synthetic model compatibility case
+        timeout-minutes: 51
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ffmpeg
+          command -v ffprobe
+          python3 - <<'PY'
+          import os, pathlib, json, subprocess, time, hashlib, shutil, struct, zlib, zipfile, signal
+          P=pathlib.Path
+          out=P(os.environ["RUNNER_TEMP"])/"wan-qa-result"; out.mkdir()
+          work=P(os.environ["RUNNER_TEMP"])/"wan-qa-work"; work.mkdir()
+          G=1024**3
+          weights=[
+          ("high","Zuntan/Wan22-I2V_A14B-Lightning-GGUF","Wan22-I2V_A14B-Lightning-H-Q4_K_M.gguf","e2357fec0892470926abdd4dac60bdc42bd0a789",9651739136,"94842edf0538559b67d4aa66efe22f7ab5359baad04198d6fbba122fa4b16478"),
+          ("low","Zuntan/Wan22-I2V_A14B-Lightning-GGUF","Wan22-I2V_A14B-Lightning-L-Q4_K_M.gguf","e2357fec0892470926abdd4dac60bdc42bd0a789",9651739136,"ad9c55e0ca6cf9eae262e3b99334c5f6247884da8850b19749db4f7b42e5db4a"),
+          ("t5","city96/umt5-xxl-encoder-gguf","umt5-xxl-encoder-Q4_K_M.gguf","b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",3655145312,"17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40"),
+          ("vae","Comfy-Org/Wan_2.1_ComfyUI_repackaged","split_files/vae/wan_2.1_vae.safetensors","ddc3310a3aea914622253a6ef0f14b114ef62f3d",253815318,"2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b")]
+          def mem():
+              return {x.split(":")[0]:int(x.split()[1])*1024 for x in P("/proc/meminfo").read_text().splitlines() if x.startswith(("MemTotal:","MemAvailable:","SwapTotal:"))}
+          report={"purpose":"MCV engine CI compatibility and memory regression test on synthetic input only","status":"preflight","model":"Wan2.2 I2V A14B Lightning H+L Q4_K_M","cpu_count":os.cpu_count(),"memory":mem(),"free_disk_before":shutil.disk_usage(work).free,"weight_bytes":sum(x[4] for x in weights),"weight_ram_budget_gib":10,"frames_requested":17,"fps":16}
+          def save():
+              (out/"metrics.json").write_text(json.dumps(report,indent=2))
+          def fetch(url,p,size,sha):
+              subprocess.run(["curl","--fail","--location","--silent","--show-error","--retry","1","--max-time","900","-o",str(p),url],check=True,timeout=925)
+              assert p.stat().st_size==size,(p.name,p.stat().st_size,size)
+              with p.open("rb") as f: actual=hashlib.file_digest(f,"sha256").hexdigest()
+              assert actual==sha,(p.name,actual)
+              print("verified",p.name,p.stat().st_size,flush=True)
+          save()
+          started=time.monotonic()
+          try:
+              # Only remove unused, preinstalled SDKs on this ephemeral CI VM if necessary.
+              required=report["weight_bytes"]+2*G
+              for sdk in ["/usr/local/lib/android","/usr/share/dotnet","/opt/ghc","/usr/local/share/boost"]:
+                  if shutil.disk_usage(work).free >= required: break
+                  if P(sdk).is_dir():
+                      print("Remove unused SDK:",sdk,flush=True)
+                      subprocess.run(["sudo","rm","-rf","--",sdk],check=True,timeout=180)
+              report["free_disk_after"]=shutil.disk_usage(work).free; save()
+              print(json.dumps(report),flush=True)
+              assert report["free_disk_after"]>=required,"Insufficient disk for both original experts and text encoder; no weight download"
+              name="sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64.zip"; archive=work/name
+              fetch("https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1352-400a530/"+name,archive,35499266,"d4ea6a1a1e3d98ae55efb136ea62c1e86406547896766fc14dd75cc75e9393dd")
+              bin_dir=work/"bin"; bin_dir.mkdir()
+              with zipfile.ZipFile(archive) as z:
+                  assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist())
+                  z.extractall(bin_dir)
+              exe=next(bin_dir.rglob("sd-cli")); exe.chmod(0o755)
+              paths={}
+              for k,repo,file,rev,size,sha in weights:
+                  target=work/P(file).name
+                  fetch(f"https://huggingface.co/{repo}/resolve/{rev}/{file}",target,size,sha)
+                  paths[k]=str(target)
+              # One synthetic locked-camera room, no user IP or film input.
+              w,h=320,192
+              def chunk(t,d): return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
+              raw=bytearray()
+              for y in range(h):
+                  raw.append(0)
+                  for x in range(w):
+                      color=(75,84,100) if y<120 else (113,102,89)
+                      if (x-70)**2+(y-140)**2<19**2: color=(210,48,48)
+                      raw.extend(color)
+              fixture=out/"synthetic_fixture.png"
+              fixture.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b""))
+              args=[str(exe),"-M","vid_gen","--backend","cpu","--params-backend","disk","--mmap","--max-ram","10","--high-noise-diffusion-model",paths["high"],"--diffusion-model",paths["low"],"--t5xxl",paths["t5"],"--vae",paths["vae"],"--init-img",str(fixture),"--output",str(out/"diagnostic.avi"),"--width","320","--height","192","--video-frames","17","--fps","16","--threads","4","--seed","140204","--cfg-scale","1","--sampling-method","euler","--flow-shift","4.5","--steps","4","--high-noise-steps","-1","--moe-boundary","0.8","--sigmas","1,0.85,0.73,0.28,0","--vae-tiling","--vae-tile-size","128x128","--preview","none","--prompt","Locked camera, simple stylized red ball rolls from left to right across the floor. Stable room and background, plausible motion, no camera movement.","-v"]
+              env=os.environ.copy(); env["LD_LIBRARY_PATH"]=str(exe.parent)
+              print("Starting CPU-only single-case inference",flush=True)
+              clock=time.monotonic(); peak=0; trace=[]
+              with (out/"runtime.log").open("w") as log:
+                  proc=subprocess.Popen(args,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+                  try:
+                      while proc.poll() is None:
+                          age=time.monotonic()-clock
+                          try:
+                              row=next(x for x in P(f"/proc/{proc.pid}/status").read_text().splitlines() if x.startswith("VmRSS:"))
+                              rss=int(row.split()[1])*1024; peak=max(peak,rss)
+                          except (OSError,StopIteration): rss=0
+                          available=mem()["MemAvailable"]
+                          trace.append({"seconds":round(age,2),"rss_bytes":rss,"available_bytes":available})
+                          if len(trace)%12==1: print("elapsed",round(age),"rss_gib",round(rss/G,2),"available_gib",round(available/G,2),flush=True)
+                          if age>38*60 or available<400*1024**2:
+                              report["stop_reason"]="bounded inference timeout" if age>38*60 else "host memory guard"
+                              os.killpg(proc.pid,signal.SIGTERM)
+                              try: proc.wait(timeout=15)
+                              except subprocess.TimeoutExpired: os.killpg(proc.pid,signal.SIGKILL)
+                              break
+                          time.sleep(5)
+                  finally:
+                      proc.wait(timeout=30)
+                      report.update(runtime_s=round(time.monotonic()-clock,2),peak_sampled_rss_bytes=peak,exit_code=proc.returncode)
+                      (out/"memory_trace.json").write_text(json.dumps(trace)); save()
+              print((out/"runtime.log").read_text(errors="replace")[-18000:],flush=True)
+              assert proc.returncode==0,"inference failed; inspect runtime.log"
+              avi=out/"diagnostic.avi"; assert avi.is_file() and avi.stat().st_size>0
+              probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-count_frames","-select_streams","v:0","-show_entries","stream=width,height,r_frame_rate,nb_read_frames","-of","json",str(avi)],text=True))["streams"][0]
+              report["video_probe"]=probe
+              assert int(probe["nb_read_frames"])==17 and probe["r_frame_rate"]=="16/1" and (probe["width"],probe["height"])==(320,192),probe
+              subprocess.run(["ffmpeg","-v","error","-i",str(avi),"-c:v","libx264","-pix_fmt","yuv420p",str(out/"diagnostic.mp4")],check=True,timeout=45)
+              report["status"]="passed"
+          except Exception as e:
+              report["status"]="failed"; report["error"]=str(e); raise
+          finally:
+              report["elapsed_s"]=round(time.monotonic()-started,2); save(); print(json.dumps(report,indent=2),flush=True)
+          PY
+      - name: Preserve synthetic QA measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wan14b-cpu-memory-qa
+          path: ${{ runner.temp }}/wan-qa-result/
+          if-no-files-found: warn
+          retention-days: 1
