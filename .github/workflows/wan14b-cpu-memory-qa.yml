@@ -14,8 +14,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          command -v ffmpeg
-          command -v ffprobe
           python3 - <<'PY'
           import os, pathlib, json, subprocess, time, hashlib, shutil, struct, zlib, zipfile, signal
           P=pathlib.Path
@@ -105,6 +103,9 @@ jobs:
               print((out/"runtime.log").read_text(errors="replace")[-18000:],flush=True)
               assert proc.returncode==0,"inference failed; inspect runtime.log"
               avi=out/"diagnostic.avi"; assert avi.is_file() and avi.stat().st_size>0
+              if not shutil.which("ffprobe") or not shutil.which("ffmpeg"):
+                  subprocess.run(["sudo","apt-get","update","-qq"],check=True,timeout=120)
+                  subprocess.run(["sudo","apt-get","install","-y","--no-install-recommends","ffmpeg"],check=True,timeout=180)
               probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-count_frames","-select_streams","v:0","-show_entries","stream=width,height,r_frame_rate,nb_read_frames","-of","json",str(avi)],text=True))["streams"][0]
               report["video_probe"]=probe
               assert int(probe["nb_read_frames"])==17 and probe["r_frame_rate"]=="16/1" and (probe["width"],probe["height"])==(320,192),probe
